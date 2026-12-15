@@ -43,7 +43,7 @@ def stochastic_lightcurve(t, sigma, tau, seed):
     kernel = kernels.quasisep.Exp(scale=tau, sigma=sigma)
     gp = GaussianProcess(kernel, t, diag=1e-8)
     drw = np.asarray(gp.sample(jax.random.PRNGKey(int(seed))))
-    drw -= np.mean(drw)
+    # drw -= np.mean(drw)
     return drw
 
 
