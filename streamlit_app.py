@@ -40,7 +40,7 @@ def periodic_lightcurve(t, period, amplitude, phase):
 # Stochastic part: damped random walk with tinygp
 # ----------------------------------------------------------------------------
 def stochastic_lightcurve(t, sigma, tau, seed):
-    kernel = kernels.quasisep.Exp(scale=tau, sigma=sigma)
+    kernel = kernels.quasisep.Exp(scale=tau, sigma=sigma**2)
     gp = GaussianProcess(kernel, t, diag=1e-8)
     drw = np.asarray(gp.sample(jax.random.PRNGKey(int(seed))))
     # drw -= np.mean(drw)
