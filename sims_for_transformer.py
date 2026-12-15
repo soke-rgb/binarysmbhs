@@ -5,12 +5,6 @@ import os
 from glob import glob
 import argparse
 
-import astropy.units as u
-
-import eztao
-from eztao.carma import DHO_term, CARMA_term, DRW_term
-from eztao.ts import gpSimFull, gpSimByTime, addNoise
-from eztao.ts.carma_fit import sample_carma
 
 # <--------------------------------------- Defining Sine/Periodic Mean --------------------------------------->
 
