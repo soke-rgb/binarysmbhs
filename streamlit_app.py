@@ -133,6 +133,9 @@ with st.sidebar:
 params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed))
 y, per = make_lightcurve(*params)
 
+print(T.shape)
+print(y.shape)
+
 # Right side: lightcurve plot
 fig, ax = plt.subplots(figsize=(10, 4.5))
 ax.scatter(T, y, s=3, color='black')
