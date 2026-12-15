@@ -3,7 +3,6 @@ import numpy as np
 import scipy.stats as ss
 import os
 from glob import glob
-from tqdm import tqdm
 import argparse
 
 import astropy.units as u
@@ -12,23 +11,6 @@ import eztao
 from eztao.carma import DHO_term, CARMA_term, DRW_term
 from eztao.ts import gpSimFull, gpSimByTime, addNoise
 from eztao.ts.carma_fit import sample_carma
-
-
-# <--------------------------------------------- Args --------------------------------------------->
-parser = argparse.ArgumentParser(description='Parameters for single-band DRW + periodic simulations')
-
-parser.add_argument('--N', help='Number of light curves per job', type=int)
-parser.add_argument('--savedir', help='Name of save directory - defaults to `drw_periodic_data/', type=str, default='drw_periodic_data/')
-parser.add_argument('--amp_low', help='Minimum accepted doppler boosting amplitude - defaults to 0.015', type=float, default=0.015)
-parser.add_argument('--amp_high', help='Maximum accepted doppler boosting amplitude - defaults to 0.75', type=float, default=0.75)
-parser.add_argument('--cadence', help='Cadence of simulated light curves', type=int, default=4)
-args = parser.parse_args()
-
-N = args.N
-amp_low = args.amp_low
-amp_high = args.amp_high
-savedir = args.savedir
-cadence = args.cadence
 
 # <--------------------------------------- Defining Sine/Periodic Mean --------------------------------------->
 
@@ -208,109 +190,3 @@ def rdb_amp_pass(i, theta, t, lower=0.015, upper=0.75, return_params=False, retu
         return periodic_mag, Mtot, P, inc
     else:
         return periodic_mag
-
-# <--------------------------------------------- Defining Parameter Ranges --------------------------------------------->
-
-sig_sdss = np.sqrt(0.0132 + np.exp(2.0 * (17. - 23.36)))
-tau_pars = np.array([2.99025448, 0.4991456, -1.4055701])
-
-sigmin, sigmax = sig_sdss / 5., sig_sdss * 5. # Sigma range in magnitudes
-taumin, taumax = 0.0001 * 10 * 365.25, 15 * 10 * 365.25 # Tau range in days
-Mtotmin, Mtotmax = 5e7, 5e10 # Mass in solar masses
-qmin, qmax = 0.002, 1.
-pmin, pmax = 40, 365.25 * 10 # period in days
-anumin, anumax = -2, -1
-incmin, incmax = np.radians(np.pi / 10.), np.radians(89.85)
-fsmin, fsmax = 0, 1
-perimin, perimax = 0.01, 2*np.pi - 0.01
-eccmin, eccmax = 0, .999 # Eccentricity limited for binlite purposes
-
-# For multiband
-urmin, urmax = 15, 24
-
-# <--------------------------------------------- Defining Parameter Distributions --------------------------------------------->
-
-# Periodic
-Mtot_dist = np.random.uniform(Mtotmin, Mtotmax, size=N)
-q_dist = np.random.uniform(qmin, qmax, size=N)
-P_dist = np.random.uniform(pmin, pmax, size=N)
-inc_dist = np.random.uniform(incmin, incmax, size=N)
-ecc_dist = np.random.uniform(eccmin, eccmax, size=N)
-fs_dist = np.random.uniform(fsmin, fsmax, size=N)
-pomega_dist = np.random.uniform(perimin, perimax, size=N)
-anu_dist = np.random.uniform(anumin, anumax, size=N)
-
-# General
-sigma_dist = 10**np.random.uniform(np.log10(sig_sdss / 5.), np.log10(sig_sdss * 5.), size=N)
-tau_dist = 10**ss.skewnorm.rvs(tau_pars[2], loc=tau_pars[0], scale=tau_pars[1], size=N)
-
-err_dist = np.random.uniform(0.005, 0.05, size=N)
-cad = int(np.random.choice([3, 5, 8, 12, 20, 30], p=[0.15, 0.2, 0.2, 0.15, 0.15, 0.15]))
-
-# Mean
-ur_dist = np.random.uniform(urmin, urmax, size=N)
-
-# <--------------------------------------------- Begin Simulation --------------------------------------------->
-
-# Define survey parameters
-duration_yr = 10 # yr
-duration_d = duration_yr * 365.25
-cadence_d = cadence # days
-cad = 0.5
-skip = int(cadence_d / cad)
-t_ = np.arange(0, duration_d + cadence_d, cad)
-t = t_[::skip]
-
-ps = []
-lcs = []
-rdb_amps = []
-
-for i in tqdm(range(N)):
-    # Loading parameters:
-    sigma, tau = sigma_dist[i], tau_dist[i]
-    Mtot, q, P, inc, ecc = Mtot_dist[i], q_dist[i], P_dist[i], inc_dist[i], ecc_dist[i]
-    fs, pomega, anu = fs_dist[i], pomega_dist[i], anu_dist[i]
-
-    # Damped Random Walk - could just as well use tinygp
-    DRW_kernel = DRW_term(np.log(sigma), np.log(tau))
-    _, drw_save, _ = gpSimByTime(DRW_kernel, SNR=1., t=t_)
-    drw = drw_save - np.mean(drw_save)
-
-    # Doppler Boosting amplitude check!
-    theta_periodic = (Mtot, q, P, inc, ecc, fs, pomega, anu)
-    ps_mag, rdb_amp, Mtot_new, P_new, inc_new = rdb_amp_pass(
-        i=i, theta=theta_periodic, t=t_, lower=0.015, upper=0.75, 
-        return_params=True, return_amp=True
-    )
-    # Update Mass, Period and Inclination
-    Mtot_dist[i] = Mtot_new
-    P_dist[i] = P_new
-    inc_dist[i] = inc_new
-
-    rdb_amps.append(float(rdb_amp))
-
-    # Downsample signals
-    ps_mag = ps_mag[::skip]
-    drw = drw[::skip]
-    lc = drw + ps_mag
-
-    ps.append(ps_mag)
-    lcs.append(lc)
-
-rdb_amps = np.array(rdb_amps)
-
-# Save
-ps_save = np.concat([np.arange(N, dtype='int')[:, None], np.array(ps)], axis=1)
-lcs_save = np.concat([np.arange(N, dtype='int')[:, None], np.array(lcs)], axis=1)
-thetas = np.stack([np.arange(N, dtype='int'), Mtot_dist, q_dist, P_dist, inc_dist, ecc_dist, fs_dist, pomega_dist, anu_dist]).T
-
-try:
-    os.makedirs(savedir)
-except OSError:
-    if not os.path.isdir(savedir):
-        raise
-
-np.savetxt(f'{savedir}/time.txt', t)
-np.savetxt(f'{savedir}/ps.txt', ps_save)
-np.savetxt(f'{savedir}/lightcurves.txt', lcs_save)
-np.savetxt(f'{savedir}/params.txt', thetas)
