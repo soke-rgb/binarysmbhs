@@ -147,6 +147,7 @@ ax.plot(T, per, lw=0.75, color=(0, .4, 1, .75))
 
 ax.set_xlabel("Time")
 ax.set_ylabel("Magnitudes")
+ax.invert_yaxis()
 ax.set_title("Simulated lightcurve!")
 fig.tight_layout()
 st.pyplot(fig)
