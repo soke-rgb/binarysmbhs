@@ -43,9 +43,6 @@ def stochastic_lightcurve(t, sigma, tau, seed):
     kernel = kernels.quasisep.Exp(scale=tau, sigma=sigma)
     gp = GaussianProcess(kernel, t, diag=1e-8)
     drw = np.asarray(gp.sample(jax.random.PRNGKey(int(seed))))
-    print('drw shape: ')
-    print(drw.shape)
-    print()
     # drw -= np.mean(drw)
     return drw
 
@@ -62,6 +59,7 @@ def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigm
 
     print('per shape: ')
     print(per.shape)
+    print(per)
     print()
     return stoch + per, per
 
@@ -140,7 +138,6 @@ with st.sidebar:
 params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed))
 y, per = make_lightcurve(*params)
 
-print(T.shape)
 print(y.shape)
 
 # Right side: lightcurve plot
