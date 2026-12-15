@@ -117,7 +117,7 @@ with st.sidebar:
     q = st.slider("Mass ratio", 0.05, 1, 0.5, step=0.05)
     P = st.slider("Orbital Period", 30, 3500, 30, step=1)
     inc = st.slider("Inclination angle", 0, np.pi / 2. - 0.01, np.radians(83.), step=1)
-    ecc = st.slider("Eccentricity", 0, 0.99, 0.2, step=1)
+    ecc = st.slider("Eccentricity", 0, 0.99, 0.2, step=.05)
     fs = st.slider("Fraction of secondary light", 0, 1, 0.75, step=1)
     pomega = st.slider("Argument of pericenter", 0, 2 * np.pi, 0, step=1)
     alphanu = st.slider("Spectral index", -2., 0, -0.4, step=.1)
