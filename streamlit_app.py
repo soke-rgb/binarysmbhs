@@ -128,7 +128,7 @@ with st.sidebar:
     ecc = st.slider("Eccentricity", 0, 0.99, value=0.2, step=.01)
     fs = st.slider("Fraction of secondary light", 0, 1, value=0.75, step=.01)
     pomega = st.slider("Argument of pericenter", 0, 2 * np.pi, value=0, step=.05)
-    alphanu = st.slider("Spectral index", -2., 1., -value=0.4, step=.05)
+    alphanu = st.slider("Spectral index", -2., 1., value=-0.4, step=.05)
     
     sigma = st.slider("Sigma (DRW amplitude)", 0.01, 0.4, 0.2, step=0.01)
     tau = st.slider("Tau (DRW timescale)", 30, 3500, 30, 1)
