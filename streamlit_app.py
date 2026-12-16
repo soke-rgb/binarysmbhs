@@ -184,13 +184,16 @@ ax_lc.set_xlabel("Time [days]", fontsize=15)
 ax_lc.set_ylabel("Brightness [magnitudes]", fontsize=15)
 ax_lc.invert_yaxis()
 ax_lc.set_title("Simulated lightcurve", fontsize=22)
+ax_lc.legend()
 
 # Orbit plots
+axs_orbit[0].scatter(0, 0, marker='x', lw=5, color=(0, 0, 0, 0.25))
 axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
 axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
 
-axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0))
-axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1))
+axs_orbit[1].scatter(0, 0, marker='x', lw=5, color=(0, 0, 0, 0.25))
+axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
+axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
 
 # This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
 xmax = max(np.abs(axs_orbit[0].get_xlim()))
@@ -204,6 +207,9 @@ ymax = max(np.abs(axs_orbit[1].get_ylim()))
 maxlim = max(xmax, ymax)
 axs_orbit[1].set_xlim(-maxlim, maxlim)
 axs_orbit[1].set_ylim(-maxlim, maxlim)
+
+axs[0].set_title("Edge-on (observer's) view")
+axs[1].set_title("Top-down view")
 
 
 st.pyplot(fig)
