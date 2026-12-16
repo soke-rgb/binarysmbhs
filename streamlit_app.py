@@ -340,9 +340,9 @@ if is_2d_model:
     show_spec = st.checkbox('Show spectrogram instead of light curve')
 
 if show_spec:
-    fig = spectrogram_figure(y, period=P if is_periodic else None, prim_pos, sec_pos)
+	fig = spectrogram_figure(y, period=P if is_periodic else None, prim_pos, sec_pos)
 else:
-    fig = lightcurve_figure(y, prim_pos, sec_pos)
+	fig = lightcurve_figure(y, prim_pos, sec_pos)
 
 # fig = plt.figure(figsize=(11, 9))
 
@@ -388,7 +388,6 @@ else:
 # axs_orbit[1].set_yticks([])
 # axs_orbit[0].set_title("Edge-on (observer's) view", fontsize=18)
 # axs_orbit[1].set_title("Top-down view", fontsize=18)
-
 
 st.pyplot(fig)
 plt.close(fig)
