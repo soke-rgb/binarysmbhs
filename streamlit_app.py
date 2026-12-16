@@ -167,12 +167,6 @@ with st.sidebar:
 params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed), cadence)
 t, y, per, prim_pos, sec_pos = make_lightcurve(*params, t_latent=t_latent)
 
-print('Positions check: ')
-print(prim_pos.shape)
-print(prim_pos)
-print(sec_pos.shape)
-print(sec_pos)
-
 primx, primy, primz = prim_pos # unpacking orbital positions
 secx, secy, secz = sec_pos
 
@@ -181,7 +175,7 @@ fig = plt.figure(figsize=(11, 9))
 
 subfigs = fig.subfigures(2, height_ratios=[0.8, 1], hspace=0.15)
 ax_lc = subfigs[0].subplots()
-axs_orbit = subfigs[1].subplots(1, 2, wspace=0.25)
+axs_orbit = subfigs[1].subplots(1, 2, gridspec_kw={'wspace': 0.25, }, )
 
 ax_lc.scatter(t, y, s=3, color='black', label='Observed Light Curve')
 ax_lc.plot(t_latent, per, lw=0.75, color=(0, .4, 1, .75), label='Periodic Signal')
