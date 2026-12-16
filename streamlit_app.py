@@ -78,17 +78,41 @@ def preprocess(y):
 MODEL_FILES = sorted(glob.glob("*.pt") + glob.glob("models/*.pt"))
 
 
+# @st.cache_resource
+# def load_model(path):
+#     from model import cnn1d  # <- your file and class name
+
+#     obj = torch.load(path, map_location="cpu", weights_only=False)
+#     # Some training scripts save {"model_state_dict": ..., "epoch": ...} instead of bare weights
+#     state = obj["model_state_dict"] if "model_state_dict" in obj else obj
+
+#     net = cnn1d()  # <- same constructor arguments as in training
+#     net.load_state_dict(state)
+#     return net.eval()
+from model import cnn1d, cnn2d  # <- your two class names
+
+# One entry per .pt file: which class builds it, and with what arguments
+MODEL_REGISTRY = {
+    "model_a.pt": (cnn1d, {}),                 # <- e.g. {"n_filters": 32}
+    "model_b.pt": (cnn2d, {"dropout": 0.3}),   # <- whatever you used in training
+}
+
+
 @st.cache_resource
 def load_model(path):
-    from model import cnn1d  # <- your file and class name
+    key = path.split("/")[-1]  # works for "model_a.pt" and "models/model_a.pt"
+    if key not in MODEL_REGISTRY:
+        raise ValueError(f"{key} is not in MODEL_REGISTRY")
+    cls, kwargs = MODEL_REGISTRY[key]
 
     obj = torch.load(path, map_location="cpu", weights_only=False)
-    # Some training scripts save {"model_state_dict": ..., "epoch": ...} instead of bare weights
     state = obj["model_state_dict"] if "model_state_dict" in obj else obj
 
-    net = cnn1d()  # <- same constructor arguments as in training
+    net = cls(**kwargs)
     net.load_state_dict(state)
     return net.eval()
+
+###
 
 def run_model(model_name, y):
     x = torch.from_numpy(preprocess(y)).reshape(1, 1, -1)  # (batch, channel, time)
