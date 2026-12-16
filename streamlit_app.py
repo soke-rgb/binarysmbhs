@@ -166,6 +166,13 @@ with st.sidebar:
 # Bulid light curve from slider-selected arguments
 params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed), cadence)
 t, y, per, prim_pos, sec_pos = make_lightcurve(*params, t_latent=t_latent)
+
+print('Positions check: ')
+print(prim_pos.shape)
+print(prim_pos)
+print(sec_pos.shape)
+print(sec_pos)
+
 primx, primy, primz = prim_pos # unpacking orbital positions
 secx, secy, secz = sec_pos
 
