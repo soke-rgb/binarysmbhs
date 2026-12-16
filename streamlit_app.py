@@ -17,25 +17,14 @@ from models import cnn1d, cnn2d, IrregularStem
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-# ----------------------------------------------------------------------------
-# Settings (match these to how your network was trained!)
-# ----------------------------------------------------------------------------
-
-def generate_time_arr(n_pts, t_max=3650.):
-    t = np.linspace(0.0, t_max, n_pts)
-    return t
-
-# N_POINTS = 915          # number of time samples fed to the CNN # Doesn't necessarily need to be 915!
-# T_MAX = 3650.0           # total duration of the lightcurve
-
 CLASS_NAMES = ['Single SMBH (noise only)', 'Binary SMBH (periodic signal + noise)']
 
 # ----------------------------------------------------------------------------
-# PLUG IN #1: your periodic lightcurve function - 12/15: Replaced this with my periodic mean function!
+# Building light curve
+# ----------------------------------------------------------------------------
+# Latent light curve used for simulations
+t_latent = np.arange(0, 3650, 1)
 
-# ----------------------------------------------------------------------------
-# Stochastic part: damped random walk with tinygp
-# ----------------------------------------------------------------------------
 def stochastic_lightcurve(t, sigma, tau, seed):
     kernel = kernels.quasisep.Exp(scale=tau, sigma=sigma**2)
     gp = GaussianProcess(kernel, t, diag=1e-8)
@@ -43,47 +32,55 @@ def stochastic_lightcurve(t, sigma, tau, seed):
     drw = drw - np.mean(drw) # zero the DRW!
     return drw
 
-
 @st.cache_data
-def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, seed, t):
-    stoch = stochastic_lightcurve(t, sigma, tau, seed)
+def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, seed, cadence, t_latent):
+    '''
+    Uses binary + noise parameters to generate a realistic SMBHB light curve
+
+    Parameters:
+    ----------
+    `is_periodic`: Boolean which controls whether a light curve is periodic.
+    
+    `Mtot`: Total mass [M_sun]
+    `q`: Mass ratio
+    `P`: Orbital period [days]
+    `inc`: Inclination angle [rad] (pi/2 is edge-on)
+    `ecc`: Orbital eccentricity
+    `fs`: Fraction of secondary light
+    `pomega`: Argument of pericenter [rad] (Phase at which orbit reaches periapsis)
+    
+    `sigma`: Damped Random Walk (noise) amplitude
+    `tau`: Damped Random Walk (noise) timescale [days]
+
+    `cadence`: Observation cadence for time array used to generated OBSERVED light curve
+    `t_latent`: Time array used to generate LATENT light curve (downsampled)
+    '''
+    
+    stoch = stochastic_lightcurve(t_latent, sigma, tau, seed)
     if is_periodic:
         pmean_obj = PeriodicMean(Mtot=Mtot, q = q, P = P, inc = inc, ecc = ecc, fs = fs, pomega = pomega, alphanu = alphanu)
-        per = pmean_obj(t * 86400)
+        per = pmean_obj(t_latent * 86400)
     else:
-        per = np.ones_like(t)  # periodic switched off
+        per = np.ones_like(t_latent)  # periodic switched off
     per = -2.5 * np.log10(per)
     
-    return stoch + per, per
-
+    y_obs = (stoch + per)[::int(cadence)]
+    
+    return y_obs, per
 
 # ----------------------------------------------------------------------------
-# PLUG IN #2: preprocessing, identical to what you did before training
+Preprocessing step - identical to that used before training model
 # ----------------------------------------------------------------------------
 def preprocess(y):
     y = (y - y.mean()) / max(y.std(), 1e-20)  # placeholder, replace me
     return y.astype(np.float32)
-
 
 # ----------------------------------------------------------------------------
 # Model loading (cached so each file loads only once)
 # ----------------------------------------------------------------------------
 MODEL_FILES = glob.glob("models/*.pt")
 
-# @st.cache_resource
-# def load_model(path):
-#     from model import cnn1d  # <- your file and class name
-
-#     obj = torch.load(path, map_location="cpu", weights_only=False)
-#     # Some training scripts save {"model_state_dict": ..., "epoch": ...} instead of bare weights
-#     state = obj["model_state_dict"] if "model_state_dict" in obj else obj
-
-#     net = cnn1d()  # <- same constructor arguments as in training
-#     net.load_state_dict(state)
-#     return net.eval()
-
-# Which class builds which .pt file, and what kind of input it takes.
-MODEL_REGISTRY = {
+MODEL_REGISTRY = { # Stitches each .pt file to its corresponding model
     "ts_cnn.pt": (cnn1d, "Time-series CNN"),
     "spec_cnn.pt": (cnn2d, "Spec-based CNN"),
     "ts_transformer.pt": (IrregularStem, "Time-series Transformer"),    
@@ -152,7 +149,7 @@ with st.sidebar:
     sigma = st.slider("Sigma (noise amplitude)", 0.01, 0.4, value=0.2, step=0.01)
     tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, step=50)
 
-    n_pts = st.slider('Number of Observations', 50, 1000, value=910, step=10)
+    cadence = st.slider('Observation Cadence', 1, 50, value=4, step=1)
     
     seed = st.number_input("Random seed", value=0, step=1)
 
@@ -164,14 +161,14 @@ with st.sidebar:
 
     predict_clicked = st.button("Predict", type="primary", disabled=model_name is None)
 
-t = generate_time_arr(n_pts=n_pts)
-params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed))
-y, per = make_lightcurve(*params, t=t)
+# Bulid light curve from slider-selected arguments
+params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed), cadence)
+y, per = make_lightcurve(*params, t_latent=t_latent)
 
 # Right side: lightcurve plot
 fig, ax = plt.subplots(figsize=(10, 4.5))
 ax.scatter(t, y, s=3, color='black')
-ax.plot(t, per, lw=0.75, color=(0, .4, 1, .75))
+ax.plot(t_latent, per, lw=0.75, color=(0, .4, 1, .75))
 
 ax.set_xlabel("Time")
 ax.set_ylabel("Magnitudes")
