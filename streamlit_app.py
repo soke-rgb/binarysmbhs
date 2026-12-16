@@ -159,15 +159,13 @@ def run_model(model_name, y):
 
 def spectrogram_figure(y, period=None):
     SFT = get_sft(len(y))
-    Sx_db = spec_data(y)
+	Sx_db = spec_data(y)
 	fig = plt.figure(figsize=(11, 9))
-
 	subfigs = fig.subfigures(2, height_ratios=[0.8, 1], hspace=0.15)
 	# CALL IT ax_spec INSTEAD OF ax_lc
-    ax_spec = subfigs[0].subplots()
-    axs_orbit = subfigs[1].subplots(1, 2, gridspec_kw={'wspace': 0.25, }, )	
-	im = ax_spec.imshow(Sx_db[1:, :], cmap="plasma", origin="lower", aspect="auto",
-                   extent=SFT.extent(len(y)))
+	ax_spec = subfigs[0].subplots()
+	axs_orbit = subfigs[1].subplots(1, 2, gridspec_kw={'wspace': 0.25, }, )	
+	im = ax_spec.imshow(Sx_db[1:, :], cmap="plasma", origin="lower", aspect="auto", extent=SFT.extent(len(y)))
     ax_spec.set_ylim(0, FS / 2)
     ax_spec.set_xlabel("Time (days)")
     ax_spec.set_ylabel("Frequency (cycles / day)")
@@ -175,7 +173,7 @@ def spectrogram_figure(y, period=None):
 	fig.colorbar(im, ax=ax_spec, label="log Power Spectral Density")
 
 	if period:  # red dashed line where the injected period should show up
-        ax_spec.axhline(1.0 / period, color="red", lw=1, ls="--")
+    	ax_spec.axhline(1.0 / period, color="red", lw=1, ls="--")
 
     # Orbit plots
     axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
