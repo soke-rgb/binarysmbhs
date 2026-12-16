@@ -11,6 +11,8 @@ import numpy as np
 import streamlit as st
 import torch
 from tinygp import GaussianProcess, kernels
+from scipy.signal import ShortTimeFFT
+from scipy.signal.windows import hann
 from sims_for_transformer import PeriodicMean
 from models import cnn1d, cnn2d, IrregularStem
 
