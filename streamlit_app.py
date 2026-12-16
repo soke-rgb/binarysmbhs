@@ -80,12 +80,21 @@ def preprocess(y):
 # ----------------------------------------------------------------------------
 # Model loading (cached so each file loads only once)
 # ----------------------------------------------------------------------------
-MODEL_FILES = glob.glob("models/*.pt")
+
+model_name_dict = {
+    'Time-Series-based (1D) CNN': 'ts_cnn.pt',
+    'Spectrogram-based (2D) CNN': 'spec_cnn.pt',
+    'Time-Series-based Transformer': 'ts_transformer.pt',
+    'Spectrogram-based Transformer': 'spec_transformer.pt',
+}
+
+model_filelist = glob.glob("models/*.pt")
 
 MODEL_REGISTRY = { # Stitches each .pt file to its corresponding model
-    "ts_cnn.pt": (cnn1d, "Time-series CNN"),
-    "spec_cnn.pt": (cnn2d, "Spec-based CNN"),
-    "ts_transformer.pt": (IrregularStem, "Time-series Transformer"),    
+    'ts_cnn.pt': (cnn1d, "Time-Series-based (1D) CNN"),
+    'spec_cnn.pt': (cnn2d, "Spectrogram-based (2D) CNN"),
+    'ts_transformer.pt': (IrregularStem, "Time-Series-based Transformer"),
+    'spec_transformer.pt': (None, 'Spectrogram-based Transformer'),
 }
 
 @st.cache_resource
@@ -174,30 +183,34 @@ For circular orbits, this changes the phase of the periodic signal. For eccentri
     cadence = st.slider('Observation Cadence', 1, 50, value=4, step=1, 
                         help="""Observational cadence for observed light curve.
 15-50 are realistic values for actual 10-year light curves. Slower cadence makes light curves harder to classify!""")
-    
 
-    if MODEL_FILES:
-        model_name = st.selectbox("Model", MODEL_FILES, 
+    
+    if model_filelist:
+        model_key = st.selectbox("Model", model_name_dict.keys().tolist(), 
                                   help="""Deep learning model used for prediction.
-'ts_cnn' = time-series-based (1D) Convolutional Neural Network;
-'spec_cnn' = spectrogram-based (2D) Convolutional Neural Network""")
+                                  'ts_cnn' = time-series-based (1D) Convolutional Neural Network;
+                                  'spec_cnn' = spectrogram-based (2D) Convolutional Neural Network""")
+
+        model_name = model_name_dict[model_key]
 
     else:
         model_name = None
-        st.warning("No .pt model found. Put your model file(s) next to streamlit_app.py.")
+        st.warning("No .pt model found.")
 
     predict_clicked = st.button("Predict", type="primary", disabled=model_name is None)
 
-# Bulid light curve from slider-selected arguments
-params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed), cadence)
-t, y, per, prim_pos, sec_pos = make_lightcurve(*params, t_latent=t_latent)
 
+# ----------------------------------------------------------------------------
+# Plot
+# ----------------------------------------------------------------------------
+params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed), cadence)
+t, y, per, prim_pos, sec_pos = make_lightcurve(*params, t_latent=t_latent) # Building light curve
 primx, primy, primz = prim_pos[:, :int(P)] # unpacking orbital positions
 secx, secy, secz = sec_pos[:, :int(P)]
 
-# Right side: lightcurve plot
 fig = plt.figure(figsize=(11, 9))
 
+# Light curve plot
 subfigs = fig.subfigures(2, height_ratios=[0.8, 1], hspace=0.15)
 ax_lc = subfigs[0].subplots()
 axs_orbit = subfigs[1].subplots(1, 2, gridspec_kw={'wspace': 0.25, }, )
@@ -237,9 +250,8 @@ axs_orbit[0].set_xticks([])
 axs_orbit[0].set_yticks([])
 axs_orbit[1].set_xticks([])
 axs_orbit[1].set_yticks([])
-
-axs_orbit[0].set_title("Edge-on (observer's) view")
-axs_orbit[1].set_title("Top-down view")
+axs_orbit[0].set_title("Edge-on (observer's) view", fontsize=18)
+axs_orbit[1].set_title("Top-down view", fontsize=18)
 
 
 st.pyplot(fig)
