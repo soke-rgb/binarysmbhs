@@ -254,9 +254,8 @@ def spectrogram_figure(y, prim_pos, sec_pos, period=None):
 	if period:
 		ax_spec.axhline(1. / period, color='red', lw=1.5, label='Injected Frequency')
 	
-    # Orbit plots
-    primx, primy, primz = prim_pos[:, :int(P)]
-    secx, secy, secz = sec_pos[:, :int(P)]
+	primx, primy, primz = prim_pos[:, :int(P)]
+	secx, secy, secz = sec_pos[:, :int(P)]
 	axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
 	axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
 	axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
