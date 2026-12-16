@@ -141,25 +141,26 @@ with st.sidebar:
                          help="Overall amplitude of the random variability. Larger sigma means bigger stochastic swings.")
         tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, step=50,
                         help="Characteristic timescale of the damped random walk. Smaller tau gives rapid wiggles, and larger tau gives slow drifts.")
+        seed = st.number_input("Random seed", value=0, step=1, help = "Seed for generating random stochastic noise")
+
     st.divider()
     is_periodic = st.checkbox("Periodic signal (binary)", value=True)
 
     log10_Mtot = st.slider("log10(Total Binary Mass)", 7, 11, 9, step=0.01, disabled=not is_periodic,
-                        help="Total mass [M_sun]")
+                        help="[M_sun]")
     Mtot = 10**log10_Mtot
-    q = st.slider("Mass ratio", 0.05, 1, value=0.5, step=0.05, disabled=not is_periodic)
-    P = st.slider("Orbital Period", 150, 3500, value=1000, step=50, disabled=not is_periodic)
-    inc = st.slider("Inclination angle", 0, np.pi / 2. - 0.01, value=np.radians(80.), step=0.01, disabled=not is_periodic)
-    ecc = st.slider("Eccentricity", 0, 0.99, value=0.2, step=.01, disabled=not is_periodic)
-    fs = st.slider("Fraction of secondary light", 0, 1, value=0.75, step=.01, disabled=not is_periodic)
-    pomega = st.slider("Argument of pericenter", 0, 2 * np.pi, value=0, step=.05, disabled=not is_periodic)
-    alphanu = st.slider("Spectral index", -2., 1., value=-0.4, step=.05, disabled=not is_periodic)
+    q = st.slider("Mass ratio", 0.05, 1, value=0.5, step=0.05, disabled=not is_periodic,help="q: Ratio of masses of the two black holes (q=1 means equal mass)" )
+    P = st.slider("Orbital Period", 150, 3500, value=1000, step=50, disabled=not is_periodic,help= "[days]")
+    inc = st.slider("Inclination angle", 0, np.pi / 2. - 0.01, value=np.radians(80.), step=0.01, disabled=not is_periodic,help="Tilt of orbital plane as seen by an obsever [rad] (pi/2 is edge-on)")
+    ecc = st.slider("Eccentricity", 0, 0.99, value=0.2, step=.01, disabled=not is_periodic,help="Elongation/eccentricity of orbit (0 is circular)")
+    fs = st.slider("Fraction of secondary light", 0, 1, value=0.75, step=.01, disabled=not is_periodic,help="Fraction of light contributed by secondary (smaller) black hole")
+    pomega = st.slider("Argument of pericenter", 0, 2 * np.pi, value=0, step=.05, disabled=not is_periodic,help="Phase at which orbit reaches periapsis [radians]")
+    alphanu = st.slider("Spectral index", -2., 1., value=-0.4, step=.05, disabled=not is_periodic,help= "SEBASTIAN FIX THIS ONE IDK")
 
     #sigma = st.slider("Sigma (noise amplitude)", 0.01, 0.4, value=0.2, step=0.01)
     #tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, step=50)
 
-    cadence = st.slider('Observation Cadence', 1, 50, value=4, step=1)
-    seed = st.number_input("Random seed", value=0, step=1)
+    cadence = st.slider('Observation Cadence', 1, 50, value=4, step=1, help = "Observation cadence for time array used to generated OBSERVED light curve")
 
     
 
