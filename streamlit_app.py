@@ -21,7 +21,7 @@ import matplotlib.pyplot as plt
 # ----------------------------------------------------------------------------
 N_POINTS = 915          # number of time samples fed to the CNN
 T_MAX = 3650.0           # total duration of the lightcurve (same units as period/tau)
-CLASS_NAMES = ["Single SMBH (stochastic only)", "Binary SMBH (periodic + stochastic)"]
+CLASS_NAMES = ["Binary SMBH (periodic + stochastic)","Single SMBH (stochastic only)"]
 # ^ order must match your network's output indices (index 0, index 1)
 
 T = np.linspace(0.0, T_MAX, N_POINTS)
