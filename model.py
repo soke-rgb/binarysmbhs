@@ -9,15 +9,15 @@ import torch.nn.functional as F
 # from torch_utils import AverageMeter
 import math
 import matplotlib.pyplot as plt
-from sklearn.metrics import mean_squared_error
+# from sklearn.metrics import mean_squared_error
 from numpy import inf
 # import torchvision
-from sklearn.metrics import (
-accuracy_score,
-    f1_score,
-    roc_auc_score,
-    confusion_matrix,
-    classification_report)
+# from sklearn.metrics import (
+# accuracy_score,
+#     f1_score,
+#     roc_auc_score,
+#     confusion_matrix,
+#     classification_report)
     
 class cnn1d(nn.Module):
     def __init__(self):
