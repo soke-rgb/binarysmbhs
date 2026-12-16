@@ -16,7 +16,8 @@ from models import cnn1d, cnn2d, IrregularStem
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-
+CADENCE_DAYS = 4.0       # one observation every 4 days
+FS = 1.0 / CADENCE_DAYS 
 CLASS_NAMES = ['Single SMBH (noise only)', 'Binary SMBH (periodic signal + noise)']
 
 # ----------------------------------------------------------------------------
