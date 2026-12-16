@@ -160,18 +160,58 @@ def run_model(model_name, y):
 def spectrogram_figure(y, period=None):
     SFT = get_sft(len(y))
     Sx_db = spec_data(y)
-    fig, ax = plt.subplots(figsize=(10, 4.5))
-    im = ax.imshow(Sx_db[1:, :], cmap="plasma", origin="lower", aspect="auto",
+
+	fig = plt.figure(figsize=(11, 9))
+
+	subfigs = fig.subfigures(2, height_ratios=[0.8, 1], hspace=0.15)
+	# CALL IT ax_spec INSTEAD OF ax_lc
+    ax_spec = subfigs[0].subplots()
+    axs_orbit = subfigs[1].subplots(1, 2, gridspec_kw={'wspace': 0.25, }, )
+
+    ax_spec.scatter(t, y, s=3, color='black', label='Observed Light Curve')
+	
+	im = ax_spec.imshow(Sx_db[1:, :], cmap="plasma", origin="lower", aspect="auto",
                    extent=SFT.extent(len(y)))
-    ax.set_ylim(0, FS / 2)
-    ax.set_xlabel("Time (days)")
-    ax.set_ylabel("Frequency (cycles / day)")
-    ax.set_title("Spectrogram (input to the 2D CNN)")
-    fig.colorbar(im, ax=ax, label="PSD (dB)")
-    if period:  # red dashed line where the injected period should show up
-        ax.axhline(1.0 / period, color="red", lw=1, ls="--")
-    fig.tight_layout()
+    ax_spec.set_ylim(0, FS / 2)
+    ax_spec.set_xlabel("Time (days)")
+    ax_spec.set_ylabel("Frequency (cycles / day)")
+    ax_spec.set_title("Spectrogram (input to the 2D CNN)")
+	fig.colorbar(im, ax=ax_spec, label="log Power Spectral Density")
+
+	if period:  # red dashed line where the injected period should show up
+        ax_spec.axhline(1.0 / period, color="red", lw=1, ls="--")
+
+    # Orbit plots
+    axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+    axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
+    axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
+
+    axs_orbit[1].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+    axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
+    axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
+
+    # This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
+    xmax = max(np.abs(axs_orbit[0].get_xlim()))
+    ymax = max(np.abs(axs_orbit[0].get_ylim()))
+    maxlim = max(xmax, ymax)
+    axs_orbit[0].set_xlim(-maxlim, maxlim)
+    axs_orbit[0].set_ylim(-maxlim, maxlim)
+
+    xmax = max(np.abs(axs_orbit[1].get_xlim()))
+    ymax = max(np.abs(axs_orbit[1].get_ylim()))
+    maxlim = max(xmax, ymax)
+    axs_orbit[1].set_xlim(-maxlim, maxlim)
+    axs_orbit[1].set_ylim(-maxlim, maxlim)
+
+    axs_orbit[0].set_title("Edge-on (observer's) view")
+	axs_orbit[1].set_title("Top-down view")
+
     return fig
+
+
+
+
+
 # ----------------------------------------------------------------------------
 # UI: sidebar (left) = controls, main area (right) = plot
 # ----------------------------------------------------------------------------
@@ -234,6 +274,7 @@ if is_2d_model:
 
 if show_spec:
     fig = spectrogram_figure(y, period=P if is_periodic else None)
+    
 else:
     fig = plt.figure(figsize=(11, 9))
 
