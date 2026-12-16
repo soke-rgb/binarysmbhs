@@ -164,7 +164,7 @@ with st.sidebar:
 
     predict_clicked = st.button("Predict", type="primary", disabled=model_name is None)
 
-t = generate_time(n_pts=n_pts)
+t = generate_time_arr(n_pts=n_pts)
 params = (is_periodic, t, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed))
 y, per = make_lightcurve(*params)
 
