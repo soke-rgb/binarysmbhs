@@ -65,7 +65,7 @@ def preprocess(y):
 # ----------------------------------------------------------------------------
 # Model loading (cached so each file loads only once)
 # ----------------------------------------------------------------------------
-MODEL_FILES = glob.glob("models/*.pt"))
+MODEL_FILES = glob.glob("models/*.pt")
 
 # @st.cache_resource
 # def load_model(path):
