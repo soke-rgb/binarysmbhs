@@ -281,7 +281,6 @@ def spectrogram_figure(y, prim_pos, sec_pos, period=None):
 
 def lightcurve_figure(y, prim_pos, sec_pos):
 	fig, _, ax_lc, axs_orbit = generate_basefig(ax1left=0.1, ax1right=0.8)
-	ax_lc = subfigs[0].subplots()
 
 	ax_lc.scatter(t, y, s=3, color='black', label='Observed Light Curve')
 	ax_lc.plot(t_latent, per, lw=0.75, color=(0, .4, 1, .75), label='Periodic Signal')
