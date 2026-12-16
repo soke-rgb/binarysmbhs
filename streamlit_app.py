@@ -160,7 +160,6 @@ def run_model(model_name, y):
 def spectrogram_figure(y, period=None):
     SFT = get_sft(len(y))
     Sx_db = spec_data(y)
-
 	fig = plt.figure(figsize=(11, 9))
 
 	subfigs = fig.subfigures(2, height_ratios=[0.8, 1], hspace=0.15)
