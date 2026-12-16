@@ -241,19 +241,18 @@ def generate_basefig(ax1left=0.1, ax1right=0.9):
 
 
 def spectrogram_figure(y, prim_pos, sec_pos, period=None):
-    SFT = get_sft(len(y), freqs=freqs)
-    Sx_db = spec_data(y, freqs=freqs)
-    
-    fig, _, ax_spec, axs_orbit = generate_basefig()
-    im = ax_spec.imshow(Sx_db[1:, :], cmap='plasma', origin='lower', extent=SFT.extent(len(y)), aspect='auto')
-    ax_spec.set_ylim(0, freqs / 2.)
-    ax_spec.set_xlabel('Time (days)', fontsize=15)
-    ax_spec.set_ylabel('Frequency (cycles / day)', fontsize=15)
-    ax_spec.set_title('Spectrogram (input to the 2D CNN)', fontsize=22)
-    fig.colorbar(im, ax=ax_spec, label='log(Power Spectral Density)')
-    if period:
-        ax_spec.axhline(1. / period, color='red', lw=1.5, label='Injected Frequency')
-		pass
+	SFT = get_sft(len(y), freqs=freqs)
+	Sx_db = spec_data(y, freqs=freqs)
+	
+	fig, _, ax_spec, axs_orbit = generate_basefig()
+	im = ax_spec.imshow(Sx_db[1:, :], cmap='plasma', origin='lower', extent=SFT.extent(len(y)), aspect='auto')
+	ax_spec.set_ylim(0, freqs / 2.)
+	ax_spec.set_xlabel('Time (days)', fontsize=15)
+	ax_spec.set_ylabel('Frequency (cycles / day)', fontsize=15)
+	ax_spec.set_title('Spectrogram (input to the 2D CNN)', fontsize=22)
+	fig.colorbar(im, ax=ax_spec, label='log(Power Spectral Density)')
+	if period:
+		ax_spec.axhline(1. / period, color='red', lw=1.5, label='Injected Frequency')
 	
     # Orbit plots
     primx, primy, primz = prim_pos[:, :int(P)]
