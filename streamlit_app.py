@@ -173,7 +173,7 @@ For circular orbits, this changes the phase of the periodic signal. For eccentri
 
     cadence = st.slider('Observation Cadence', 1, 50, value=4, step=1, 
                         help="""Observational cadence for observed light curve.
-15-50 are realistic values for actual 10-year light curves.""")
+15-50 are realistic values for actual 10-year light curves. Slower cadence makes light curves harder to classify!""")
     
 
     if MODEL_FILES:
