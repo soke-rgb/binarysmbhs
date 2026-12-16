@@ -179,7 +179,7 @@ secx, secy, secz = sec_pos
 # Right side: lightcurve plot
 fig = plt.figure(figsize=(11, 9))
 
-subfigs = fig.subfigures(1, 2, height_ratios=[0.8, 1], hspace=0.15)
+subfigs = fig.subfigures(2, height_ratios=[0.8, 1], hspace=0.15)
 ax_lc = subfigs[0].subplots()
 axs_orbit = subfigs[1].subplots(1, 2, wspace=0.25)
 
