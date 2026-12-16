@@ -124,7 +124,7 @@ def load_model(path):
 ###
 
 def run_model(model_name, y):
-    x = torch.from_numpy(preprocess(y)).reshape(1, 1, -1) # (batch size, channel, time)
+    x = torch.from_numpy(preprocess_1d(y)).reshape(1, 1, -1) # (batch size, channel, time)
     # print('y check: ')
     # print(y)
     # print()
