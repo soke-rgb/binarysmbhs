@@ -70,27 +70,41 @@ def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigm
     
     return t_obs, y_obs, per, primary_positions, secondary_positions
 
+def get_sft(n, freqs):
+    return ShortTimeFFT(hann(n // 2), hop=16, freqs=freqs, scale_to='psd')
+
+def spec_data(lc, freqs):
+    Sx = get_sft(len(lc), freqs).spectrogram(lc)
+    return 10 * np.log10(np.maximum(Sx, 1e-12))
+
 # ----------------------------------------------------------------------------
 # Preprocessing step - identical to that used before training model
 # ----------------------------------------------------------------------------
-def preprocess(y):
-    y = (y - y.mean()) / max(y.std(), 1e-20)  # placeholder, replace me
+mean_1d, std_1d = -0.002, 0.4
+mean_2d, std_2d = -36., 17.
+
+def preprocess_1d(y):
+    y = (y - mean_1d) / max(std_1d, 1e-20)  # placeholder, replace me
     return y.astype(np.float32)
+
+def preprocess_2d(y):
+    spec = spec_data(y)
+    spec = (spec - mean_2d) / max(std_2d, 1e-30)  # placeholder, replace me
+    return spec.astype(np.float32)
 
 # ----------------------------------------------------------------------------
 # Model loading (cached so each file loads only once)
 # ----------------------------------------------------------------------------
-
-model_name_dict = {
-    'Time-Series-based (1D) CNN': 'ts_cnn.pt',
-    'Spectrogram-based (2D) CNN': 'spec_cnn.pt',
-    'Time-Series-based Transformer': 'ts_transformer.pt',
-    'Spectrogram-based Transformer': 'spec_transformer.pt',
-}
-
 model_filelist = glob.glob("models/*.pt")
 
-MODEL_REGISTRY = { # Stitches each .pt file to its corresponding model
+model_name_dict = {
+    'Time-Series-based (1D) CNN': 'models/ts_cnn.pt',
+    'Spectrogram-based (2D) CNN': 'models/spec_cnn.pt',
+    'Time-Series-based Transformer': 'models/ts_transformer.pt',
+    'Spectrogram-based Transformer': 'models/spec_transformer.pt',
+}
+
+model_registry = { # Stitches each .pt file to its corresponding model
     'ts_cnn.pt': (cnn1d, "Time-Series-based (1D) CNN"),
     'spec_cnn.pt': (cnn2d, "Spectrogram-based (2D) CNN"),
     'ts_transformer.pt': (IrregularStem, "Time-Series-based Transformer"),
@@ -101,10 +115,10 @@ MODEL_REGISTRY = { # Stitches each .pt file to its corresponding model
 def load_model(path):
     key = path.split("/")[-1] # Grabs file name at the end of "path" string
     
-    if key not in MODEL_REGISTRY:
-        raise ValueError(f"{key} is not in MODEL_REGISTRY (edit the keys in streamlit_app.py)")
+    if key not in model_registry:
+        raise ValueError(f"{key} is not in `model_registry`")
 
-    cls, _ = MODEL_REGISTRY[key]# Grabs model class (cls) from the registry
+    cls, _ = model_registry[key]# Grabs model class (cls) from the registry
     obj = torch.load(path, map_location="cpu", weights_only=False) # Loads the .pt model file (model state dictionary)
     state = obj["model_state_dict"] if "model_state_dict" in obj else obj # Double checks that the object is a model state dictionary
     net = cls() # Calls the class
@@ -115,7 +129,23 @@ def load_model(path):
 ###
 
 def run_model(model_name, y):
-    x = torch.from_numpy(preprocess(y)).reshape(1, 1, -1) # (batch size, channel, time)
+    kind = model_registry[model_name]
+    if kind == '1d':
+        x = torch.from_numpy(preprocess_1d(y)).reshape(1, 1, -1)
+    elif kind == '2d':
+        spec = preprocess_2d(y)
+        if spec.shape != (229, 86):
+            st.error(f'The spectrogram CNN was trained on 229 x 86 spectrograms (4-day cadence), '
+                f'but this light curve gives {spec.shape}. Set cadence slider to 4.')
+            st.stop()
+        x = torch.from_numpy(spec).reshape(1, 1, 229, 86)
+    else:
+        st.error("This model isn't hooked up to the app yet.")
+        st.stop()
+    
+    with torch.no_grad():
+        out = load_model(model_name)(x).flatten()
+
     # print('y check: ')
     # print(y)
     # print()
@@ -126,14 +156,11 @@ def run_model(model_name, y):
 
     # print('y check: ')
     # print()
-    
-    with torch.no_grad(): # I think this just lets torch know we don't need to save gradients for backprop, 
-        # we're just using the model for evaluation
-        out = load_model(model_name)(x).flatten()
 
     # print('out check: ')
     # print(out)
     # print()
+
     return torch.softmax(out, dim=0).tolist() # Softmaxes the model outputs to perform model selection
 
 
@@ -201,57 +228,171 @@ For circular orbits, this changes the phase of the periodic signal. For eccentri
 
 
 # ----------------------------------------------------------------------------
-# Plot
+# Figure functions
 # ----------------------------------------------------------------------------
+
+def generate_basefig(ax1left=0.1, ax1right=0.9):
+    fig = plt.figure(figsize=(11, 9))
+    subfigs = fig.subfigures(2, height_ratios=[0.8, 1], hspace=0.15)
+    ax1 = subfigs[0].subplots(gridspec_kw={'left': ax1left, 'right': ax1right, })
+    axs = subfigs[1].subplots(1, 2, gridspec_kw={'wspace': 0.25,})
+    
+    return fig, subfigs, ax1, axs
+
+
+def spectrogram_figure(y, prim_pos, sec_pos, period=None):
+    SFT = get_sft(len(y), freqs=freqs)
+    Sx_db = spec_data(y, freqs=freqs)
+    
+    fig, _, ax_spec, axs_orbit = generate_basefig()
+    im = ax_spec.imshow(Sx_db[1:, :], cmap='plasma', origin='lower', extent=SFT.extent(len(y)), aspect='auto')
+    ax_spec.set_ylim(0, freqs / 2.)
+    ax_spec.set_xlabel('Time (days)', fontsize=15)
+    ax_spec.set_ylabel('Frequency (cycles / day)', fontsize=15)
+    ax_spec.set_title('Spectrogram (input to the 2D CNN)', fontsize=22)
+    fig.colorbar(im, ax=ax_spec, label='log(Power Spectral Density)')
+    if period:
+        ax_spec.axhline(1. / period, color='red', lw=1.5, label='Injected Frequency')
+    
+    # Orbit plots
+    primx, primy, primz = prim_pos[:, :int(P)]
+    secx, secy, secz = sec_pos[:, :int(P)]
+    
+    axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+    axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
+    axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
+
+    axs_orbit[1].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+    axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
+    axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
+
+    # This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
+    xmax = max(np.abs(axs_orbit[0].get_xlim()))
+    ymax = max(np.abs(axs_orbit[0].get_ylim()))
+    maxlim = max(xmax, ymax)
+    axs_orbit[0].set_xlim(-maxlim, maxlim)
+    axs_orbit[0].set_ylim(-maxlim, maxlim)
+
+    xmax = max(np.abs(axs_orbit[1].get_xlim()))
+    ymax = max(np.abs(axs_orbit[1].get_ylim()))
+    maxlim = max(xmax, ymax)
+    axs_orbit[1].set_xlim(-maxlim, maxlim)
+    axs_orbit[1].set_ylim(-maxlim, maxlim)
+
+    axs_orbit[0].set_title("Edge-on (observer's) view")
+	axs_orbit[1].set_title("Top-down view")
+
+    return fig
+
+def lightcurve_figure(y, prim_pos, sec_pos):
+    fig, _, ax_lc, axs_orbit = generate_basefig(ax1left=0.1, ax1right=0.8)
+    ax_lc = subfigs[0].subplots()
+    
+    ax_lc.scatter(t, y, s=3, color='black', label='Observed Light Curve')
+    ax_lc.plot(t_latent, per, lw=0.75, color=(0, .4, 1, .75), label='Periodic Signal')
+    
+    ax_lc.set_xlabel("Time [days]", fontsize=15)
+    ax_lc.set_ylabel("Brightness [magnitudes]", fontsize=15)
+    ax_lc.invert_yaxis()
+    ax_lc.set_title("Simulated lightcurve", fontsize=22)
+    ax_lc.legend()
+    
+    # Orbit plots
+    primx, primy, primz = prim_pos[:, :int(P)]
+    secx, secy, secz = sec_pos[:, :int(P)]
+    
+    axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+    axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
+    axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
+
+    axs_orbit[1].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+    axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
+    axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
+
+    # This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
+    xmax = max(np.abs(axs_orbit[0].get_xlim()))
+    ymax = max(np.abs(axs_orbit[0].get_ylim()))
+    maxlim = max(xmax, ymax)
+    axs_orbit[0].set_xlim(-maxlim, maxlim)
+    axs_orbit[0].set_ylim(-maxlim, maxlim)
+
+    xmax = max(np.abs(axs_orbit[1].get_xlim()))
+    ymax = max(np.abs(axs_orbit[1].get_ylim()))
+    maxlim = max(xmax, ymax)
+    axs_orbit[1].set_xlim(-maxlim, maxlim)
+    axs_orbit[1].set_ylim(-maxlim, maxlim)
+
+    axs_orbit[0].set_title("Edge-on (observer's) view")
+	axs_orbit[1].set_title("Top-down view")
+
+    return fig
+
+
+
+
+# ----------------------------------------------------------------------------
+# Plotting
+# ----------------------------------------------------------------------------
+
 params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed), cadence)
 t, y, per, prim_pos, sec_pos = make_lightcurve(*params, t_latent=t_latent) # Building light curve
 primx, primy, primz = prim_pos[:, :int(P)] # unpacking orbital positions
 secx, secy, secz = sec_pos[:, :int(P)]
 
-fig = plt.figure(figsize=(11, 9))
+is_2d_model = model_name is not None and model_registry.get(model_name.split('/')[-1], (None, None))[1] == '2d'
+show_spec = False
+if is_2d_model:
+    show_spec = st.checkbox('Show spectrogram instead of light curve')
+
+if show_spec:
+    fig = spectrogram_figure(y, period=P if is_periodic else None, prim_pos, sec_pos)
+else:
+    fig = lightcurve_figure(y, prim_pos, sec_pos)
+
+# fig = plt.figure(figsize=(11, 9))
 
 # Light curve plot
-subfigs = fig.subfigures(2, height_ratios=[0.8, 1], hspace=0.15)
-ax_lc = subfigs[0].subplots()
-axs_orbit = subfigs[1].subplots(1, 2, gridspec_kw={'wspace': 0.25, }, )
+# subfigs = fig.subfigures(2, height_ratios=[0.8, 1], hspace=0.15)
+# ax_lc = subfigs[0].subplots()
+# axs_orbit = subfigs[1].subplots(1, 2, gridspec_kw={'wspace': 0.25, }, )
 
-ax_lc.scatter(t, y, s=3, color='black', label='Observed Light Curve')
-ax_lc.plot(t_latent, per, lw=0.75, color=(0, .4, 1, .75), label='Periodic Signal')
+# ax_lc.scatter(t, y, s=3, color='black', label='Observed Light Curve')
+# ax_lc.plot(t_latent, per, lw=0.75, color=(0, .4, 1, .75), label='Periodic Signal')
 
-ax_lc.set_xlabel("Time [days]", fontsize=15)
-ax_lc.set_ylabel("Brightness [magnitudes]", fontsize=15)
-ax_lc.invert_yaxis()
-ax_lc.set_title("Simulated lightcurve", fontsize=22)
-ax_lc.legend()
+# ax_lc.set_xlabel("Time [days]", fontsize=15)
+# ax_lc.set_ylabel("Brightness [magnitudes]", fontsize=15)
+# ax_lc.invert_yaxis()
+# ax_lc.set_title("Simulated lightcurve", fontsize=22)
+# ax_lc.legend()
 
-# Orbit plots
-axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
-axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
-axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
+# # Orbit plots
+# axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+# axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
+# axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
 
-axs_orbit[1].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
-axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
-axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
+# axs_orbit[1].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+# axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
+# axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
 
-# This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
-xmax = max(np.abs(axs_orbit[0].get_xlim()))
-ymax = max(np.abs(axs_orbit[0].get_ylim()))
-maxlim = max(xmax, ymax)
-axs_orbit[0].set_xlim(-maxlim, maxlim)
-axs_orbit[0].set_ylim(-maxlim, maxlim)
+# # This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
+# xmax = max(np.abs(axs_orbit[0].get_xlim()))
+# ymax = max(np.abs(axs_orbit[0].get_ylim()))
+# maxlim = max(xmax, ymax)
+# axs_orbit[0].set_xlim(-maxlim, maxlim)
+# axs_orbit[0].set_ylim(-maxlim, maxlim)
 
-xmax = max(np.abs(axs_orbit[1].get_xlim()))
-ymax = max(np.abs(axs_orbit[1].get_ylim()))
-maxlim = max(xmax, ymax)
-axs_orbit[1].set_xlim(-maxlim, maxlim)
-axs_orbit[1].set_ylim(-maxlim, maxlim)
+# xmax = max(np.abs(axs_orbit[1].get_xlim()))
+# ymax = max(np.abs(axs_orbit[1].get_ylim()))
+# maxlim = max(xmax, ymax)
+# axs_orbit[1].set_xlim(-maxlim, maxlim)
+# axs_orbit[1].set_ylim(-maxlim, maxlim)
 
-axs_orbit[0].set_xticks([])
-axs_orbit[0].set_yticks([])
-axs_orbit[1].set_xticks([])
-axs_orbit[1].set_yticks([])
-axs_orbit[0].set_title("Edge-on (observer's) view", fontsize=18)
-axs_orbit[1].set_title("Top-down view", fontsize=18)
+# axs_orbit[0].set_xticks([])
+# axs_orbit[0].set_yticks([])
+# axs_orbit[1].set_xticks([])
+# axs_orbit[1].set_yticks([])
+# axs_orbit[0].set_title("Edge-on (observer's) view", fontsize=18)
+# axs_orbit[1].set_title("Top-down view", fontsize=18)
 
 
 st.pyplot(fig)
