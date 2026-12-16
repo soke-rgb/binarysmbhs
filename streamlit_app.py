@@ -167,8 +167,8 @@ with st.sidebar:
 params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed), cadence)
 t, y, per, prim_pos, sec_pos = make_lightcurve(*params, t_latent=t_latent)
 
-primx, primy, primz = prim_pos # unpacking orbital positions
-secx, secy, secz = sec_pos
+primx, primy, primz = prim_pos[:, :int(P)] # unpacking orbital positions
+secx, secy, secz = sec_pos[:, :int(P)]
 
 # Right side: lightcurve plot
 fig = plt.figure(figsize=(11, 9))
@@ -185,8 +185,26 @@ ax_lc.set_ylabel("Brightness [magnitudes]", fontsize=15)
 ax_lc.invert_yaxis()
 ax_lc.set_title("Simulated lightcurve", fontsize=22)
 
-axs_orbit[0].scatter(primx, primy, s=5, c=primz, cmap='plasma')
-axs_orbit[1].scatter(primx, primz, s=5, c=primz, cmap='plasma')
+# Orbit plots
+axs_orbit[0].plot(primx, primy, lw=1, color=(0.8, 0, 0))
+axs_orbit[0].plot(secx, secy, lw=1, c=(0, .4, 1))
+
+axs_orbit[1].plot(primx, primz, lw=0.5, c=(0.8, 0, 0))
+axs_orbit[1].plot(secx, secz, lw=0.5, c=(0, .4, 1))
+
+# This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
+xmax = max(np.abs(axs_orbit[0].get_xlim()))
+ymax = max(np.abs(axs_orbit[0].get_ylim()))
+maxlim = max(xmax, ymax)
+axs_orbit[0].set_xlim(-maxlim, maxlim)
+axs_orbit[0].set_ylim(-maxlim, maxlim)
+
+xmax = max(np.abs(axs_orbit[1].get_xlim()))
+ymax = max(np.abs(axs_orbit[1].get_ylim()))
+maxlim = max(xmax, ymax)
+axs_orbit[1].set_xlim(-maxlim, maxlim)
+axs_orbit[1].set_ylim(-maxlim, maxlim)
+
 
 st.pyplot(fig)
 plt.close(fig)
