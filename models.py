@@ -104,7 +104,7 @@ class cnn2d(nn.Module):
 
 class IrregularStem(nn.Module):
     """One token per observation; no interpolation or regular-grid FFT."""
-    def __init__(self, d, period_min, period_max, n_freq=32):
+    def __init__(self, d=128, period_min=8., period_max=3500., n_freq=32):
         super().__init__()
         periods = torch.logspace(math.log10(period_min), math.log10(period_max), n_freq)
         self.register_buffer('omega', 2*math.pi / periods)
