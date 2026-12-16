@@ -186,11 +186,11 @@ ax_lc.invert_yaxis()
 ax_lc.set_title("Simulated lightcurve", fontsize=22)
 
 # Orbit plots
-axs_orbit[0].plot(primx, primy, lw=1, color=(0.8, 0, 0))
-axs_orbit[0].plot(secx, secy, lw=1, c=(0, .4, 1))
+axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
+axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
 
-axs_orbit[1].plot(primx, primz, lw=0.5, c=(0.8, 0, 0))
-axs_orbit[1].plot(secx, secz, lw=0.5, c=(0, .4, 1))
+axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0))
+axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1))
 
 # This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
 xmax = max(np.abs(axs_orbit[0].get_xlim()))
