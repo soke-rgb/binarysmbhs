@@ -103,12 +103,17 @@ def preprocess_2d(y):
 # ----------------------------------------------------------------------------
 MODEL_FILES = glob.glob("models/*.pt")
 
-MODEL_REGISTRY = { # Stitches each .pt file to its corresponding model
-    "ts_cnn.pt": (cnn1d, "Time-series CNN"),
-    "spec_cnn.pt": (cnn2d, "Spec-based CNN"),
-    "ts_transformer.pt": (IrregularStem, "Time-series Transformer"),    
+MODEL_REGISTRY = {  # file name -> (model class, input type)
+    "ts_cnn.pt": (cnn1d, "1d"),
+    "spec_cnn.pt": (cnn2d, "2d"),
+    "ts_transformer.pt": (IrregularStem, "irregular"),
 }
 
+MODEL_LABELS = {  # friendly names shown in the dropdown
+    "ts_cnn.pt": "Time-series CNN",
+    "spec_cnn.pt": "Spec-based CNN",
+    "ts_transformer.pt": "Time-series Transformer",
+}
 @st.cache_resource
 def load_model(path):
     key = path.split("/")[-1] # Grabs file name at the end of "path" string
@@ -125,16 +130,32 @@ def load_model(path):
     return net.eval() # Gets the model ready to be applied to a new input tensor
 
 ###
+# def run_model(model_name, y):
+#     kind = MODEL_REGISTRY[model_name.split("/")[-1]][1]
+#     if kind == "1d":
+#         x = torch.from_numpy(preprocess_1d(y)).reshape(1, 1, -1)       # (batch, channel, time)
+#     else:
+#         x = torch.from_numpy(preprocess_2d(y)).reshape(1, 1, 229, 86)  # (batch, channel, freq, time)
+#     with torch.no_grad():
+#         out = load_model(model_name)(x).flatten()
+#     return torch.softmax(out, dim=0).tolist()  # both networks output two logits
 def run_model(model_name, y):
     kind = MODEL_REGISTRY[model_name.split("/")[-1]][1]
     if kind == "1d":
-        x = torch.from_numpy(preprocess_1d(y)).reshape(1, 1, -1)       # (batch, channel, time)
+        x = torch.from_numpy(preprocess_1d(y)).reshape(1, 1, -1)  # (batch, channel, time)
+    elif kind == "2d":
+        spec = preprocess_2d(y)
+        if spec.shape != (229, 86):
+            st.error(f"The spectrogram CNN was trained on 229 x 86 spectrograms (4-day cadence), "
+                     f"but this lightcurve gives {spec.shape}. Set the cadence slider to 4.")
+            st.stop()
+        x = torch.from_numpy(spec).reshape(1, 1, 229, 86)  # (batch, channel, freq, time)
     else:
-        x = torch.from_numpy(preprocess_2d(y)).reshape(1, 1, 229, 86)  # (batch, channel, freq, time)
+        st.error("This model isn't hooked up to the app yet.")
+        st.stop()
     with torch.no_grad():
         out = load_model(model_name)(x).flatten()
-    return torch.softmax(out, dim=0).tolist()  # both networks output two logits
-
+    return torch.softmax(out, dim=0).tolist()
 
 def spectrogram_figure(y, period=None):
     SFT = get_sft(len(y))
@@ -188,7 +209,8 @@ with st.sidebar:
     
 
     if MODEL_FILES:
-        model_name = st.selectbox("Model", MODEL_FILES, help="Deep learning model used for prediction. ts_cnn = time series (1D) convolutional neural network, spec_cnn = spectrogram based (2D) convolutional neural network")
+        model_name = st.selectbox( "Model", MODEL_FILES,format_func=lambda p: MODEL_LABELS.get(p.split("/")[-1], p),help="Deep learning model used for prediction. ts_cnn = time series (1D) convolutional neural network, spec_cnn = spectrogram based (2D) convolutional neural network",)
+        #model_name = st.selectbox("Model", MODEL_FILES, help="Deep learning model used for prediction. ts_cnn = time series (1D) convolutional neural network, spec_cnn = spectrogram based (2D) convolutional neural network")
     else:
         model_name = None
         st.warning("No .pt model found. Put your model file(s) next to streamlit_app.py.")
@@ -206,7 +228,6 @@ secx, secy, secz = sec_pos[:, :int(P)]
 # Right side: lightcurve plot
 # Right side: lightcurve or spectrogram
 is_2d_model = model_name is not None and MODEL_REGISTRY.get(model_name.split("/")[-1], (None, None))[1] == "2d"
-st.write("selected:", model_name, "| is 2D:", is_2d_model)
 show_spec = False
 if is_2d_model:
     show_spec = st.checkbox("Show spectrogram instead of lightcurve")
