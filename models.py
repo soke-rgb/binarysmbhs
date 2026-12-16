@@ -70,7 +70,7 @@ class cnn1d(nn.Module):
 
 class cnn2d(nn.Module):
     def __init__(self):
-        super(cnn2d, self).__init__()
+        super().__init__() 
 
         self.conv1 = nn.Conv2d(1, 16, kernel_size=3, padding=1)
         self.conv2 = nn.Conv2d(16, 32, kernel_size=3, padding=1)
