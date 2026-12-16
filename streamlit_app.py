@@ -170,8 +170,8 @@ y, per = make_lightcurve(*params)
 
 # Right side: lightcurve plot
 fig, ax = plt.subplots(figsize=(10, 4.5))
-ax.scatter(T, y, s=3, color='black')
-ax.plot(T, per, lw=0.75, color=(0, .4, 1, .75))
+ax.scatter(t, y, s=3, color='black')
+ax.plot(t, per, lw=0.75, color=(0, .4, 1, .75))
 
 ax.set_xlabel("Time")
 ax.set_ylabel("Magnitudes")
