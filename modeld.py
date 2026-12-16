@@ -9,15 +9,8 @@ import torch.nn.functional as F
 # from torch_utils import AverageMeter
 import math
 import matplotlib.pyplot as plt
-# from sklearn.metrics import mean_squared_error
 from numpy import inf
-# import torchvision
-# from sklearn.metrics import (
-# accuracy_score,
-#     f1_score,
-#     roc_auc_score,
-#     confusion_matrix,
-#     classification_report)
+
     
 class cnn1d(nn.Module):
     def __init__(self):
@@ -107,3 +100,22 @@ class cnn2d(nn.Module):
         x = self.fc3(x)
 
         return x
+
+
+class IrregularStem(nn.Module):
+    """One token per observation; no interpolation or regular-grid FFT."""
+    def __init__(self, d, period_min, period_max, n_freq=32):
+        super().__init__()
+        periods = torch.logspace(math.log10(period_min), math.log10(period_max), n_freq)
+        self.register_buffer('omega', 2*math.pi / periods)
+        self.period_min = period_min
+        self.embed = nn.Sequential(nn.Linear(4 + 2 * n_freq, d), nn.GELU(), nn.Linear(d, d))
+
+    def forward(self, x, t, dy, mask):
+        dt = torch.diff(t, dim=1, prepend=t[:, :1]).clamp_min(0)
+        phase = t.float().unsqueeze(-1) * self.omega.float()
+        features = torch.cat((x.unsqueeze(-1), dy.clamp_min(1e-8).log().unsqueeze(-1),
+                              torch.log1p(dt/self.period_min).unsqueeze(-1),
+                              torch.log1p(t/self.period_min).unsqueeze(-1),
+                              phase.sin(), phase.cos()), dim=-1)
+        return self.embed(features.masked_fill(mask.unsqueeze(-1), 0))
