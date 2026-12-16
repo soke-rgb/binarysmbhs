@@ -20,12 +20,15 @@ import matplotlib.pyplot as plt
 # ----------------------------------------------------------------------------
 # Settings (match these to how your network was trained!)
 # ----------------------------------------------------------------------------
-N_POINTS = 915          # number of time samples fed to the CNN
-T_MAX = 3650.0           # total duration of the lightcurve (same units as period/tau)
-CLASS_NAMES = ["Binary SMBH (periodic + stochastic)", "Single SMBH (stochastic only)"]
-# ^ order must match your network's output indices (index 0, index 1)
 
-T = np.linspace(0.0, T_MAX, N_POINTS)
+def generate_time_arr(n_pts, t_max=3650.):
+    t = np.linspace(0.0, t_max, n_pts)
+    return t
+
+# N_POINTS = 915          # number of time samples fed to the CNN # Doesn't necessarily need to be 915!
+# T_MAX = 3650.0           # total duration of the lightcurve
+
+CLASS_NAMES = ['Single SMBH (noise only)', 'Binary SMBH (periodic signal + noise)']
 
 # ----------------------------------------------------------------------------
 # PLUG IN #1: your periodic lightcurve function - 12/15: Replaced this with my periodic mean function!
@@ -42,13 +45,13 @@ def stochastic_lightcurve(t, sigma, tau, seed):
 
 
 @st.cache_data
-def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, seed):
-    stoch = stochastic_lightcurve(T, sigma, tau, seed)
+def make_lightcurve(is_periodic, t, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, seed):
+    stoch = stochastic_lightcurve(t, sigma, tau, seed)
     if is_periodic:
         pmean_obj = PeriodicMean(Mtot=Mtot, q = q, P = P, inc = inc, ecc = ecc, fs = fs, pomega = pomega, alphanu = alphanu)
-        per = pmean_obj(T * 86400)
+        per = pmean_obj(t * 86400)
     else:
-        per = np.ones_like(T)  # periodic switched off
+        per = np.ones_like(t)  # periodic switched off
     per = -2.5 * np.log10(per)
     
     return stoch + per, per
@@ -105,22 +108,24 @@ def load_model(path):
 
 def run_model(model_name, y):
     x = torch.from_numpy(preprocess(y)).reshape(1, 1, -1) # (batch size, channel, time)
-    print('y check: ')
-    print(y)
-    print()
+    # print('y check: ')
+    # print(y)
+    # print()
 
-    print('preprocessed y check: ')
-    print(preprocess(y))
-    print()
+    # print('preprocessed y check: ')
+    # print(preprocess(y))
+    # print()
 
-    print('y check: ')
-    print()
+    # print('y check: ')
+    # print()
     
     with torch.no_grad(): # I think this just lets torch know we don't need to save gradients for backprop, 
         # we're just using the model for evaluation
         out = load_model(model_name)(x).flatten()
 
-    print(out)
+    # print('out check: ')
+    # print(out)
+    # print()
     return torch.softmax(out, dim=0).tolist() # Softmaxes the model outputs to perform model selection
 
 
@@ -133,18 +138,21 @@ st.title("Binary vs. Single SMBH Light Curve Classifier")
 with st.sidebar:
     st.header("Parameters")
     is_periodic = st.checkbox("Periodic signal (binary)", value=True)
-    log10_Mtot = st.slider("log10(Total Binary Mass)", 7, 11, 9, step=0.01)
-    Mtot = 10**log10_Mtot
-    q = st.slider("Mass ratio", 0.05, 1, value=0.5, step=0.05)
-    P = st.slider("Orbital Period", 150, 3500, value=1000, step=50)
-    inc = st.slider("Inclination angle", 0, np.pi / 2. - 0.01, value=np.radians(80.), step=0.01)
-    ecc = st.slider("Eccentricity", 0, 0.99, value=0.2, step=.01)
-    fs = st.slider("Fraction of secondary light", 0, 1, value=0.75, step=.01)
-    pomega = st.slider("Argument of pericenter", 0, 2 * np.pi, value=0, step=.05)
-    alphanu = st.slider("Spectral index", -2., 1., value=-0.4, step=.05)
     
-    sigma = st.slider("Sigma (DRW amplitude)", 0.01, 0.4, 0.2, step=0.01)
-    tau = st.slider("Tau (DRW timescale)", 30, 3500, 30, 1)
+    log10_Mtot = st.slider("log10(Total Binary Mass)", 7, 11, 9, step=0.01, disabled=not is_periodic)
+    Mtot = 10**log10_Mtot
+    q = st.slider("Mass ratio", 0.05, 1, value=0.5, step=0.05, disabled=not is_periodic)
+    P = st.slider("Orbital Period", 150, 3500, value=1000, step=50, disabled=not is_periodic)
+    inc = st.slider("Inclination angle", 0, np.pi / 2. - 0.01, value=np.radians(80.), step=0.01, disabled=not is_periodic)
+    ecc = st.slider("Eccentricity", 0, 0.99, value=0.2, step=.01, disabled=not is_periodic)
+    fs = st.slider("Fraction of secondary light", 0, 1, value=0.75, step=.01, disabled=not is_periodic)
+    pomega = st.slider("Argument of pericenter", 0, 2 * np.pi, value=0, step=.05, disabled=not is_periodic)
+    alphanu = st.slider("Spectral index", -2., 1., value=-0.4, step=.05, disabled=not is_periodic)
+
+    sigma = st.slider("Sigma (noise amplitude)", 0.01, 0.4, value=0.2, step=0.01)
+    tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, 1)
+
+    n_pts = st.slider('Number of Observations', 50, 1000, value=915, step=10)
     
     seed = st.number_input("Random seed", value=0, step=1)
 
@@ -156,7 +164,8 @@ with st.sidebar:
 
     predict_clicked = st.button("Predict", type="primary", disabled=model_name is None)
 
-params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed))
+t = generate_time(n_pts=n_pts)
+params = (is_periodic, t, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed))
 y, per = make_lightcurve(*params)
 
 # Right side: lightcurve plot
