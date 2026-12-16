@@ -63,10 +63,11 @@ def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigm
     else:
         per = np.ones_like(t_latent)  # periodic switched off
     per = -2.5 * np.log10(per)
-    
+
+    t_obs = t_latent[::int(cadence)]
     y_obs = (stoch + per)[::int(cadence)]
     
-    return y_obs, per
+    return t_obs, y_obs, per
 
 # ----------------------------------------------------------------------------
 # Preprocessing step - identical to that used before training model
@@ -163,7 +164,7 @@ with st.sidebar:
 
 # Bulid light curve from slider-selected arguments
 params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed), cadence)
-y, per = make_lightcurve(*params, t_latent=t_latent)
+t, y, per = make_lightcurve(*params, t_latent=t_latent)
 
 # Right side: lightcurve plot
 fig, ax = plt.subplots(figsize=(10, 4.5))
