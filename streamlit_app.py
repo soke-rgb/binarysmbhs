@@ -340,7 +340,7 @@ if is_2d_model:
     show_spec = st.checkbox('Show spectrogram instead of light curve')
 
 if show_spec:
-	fig = spectrogram_figure(y, period=P if is_periodic else None, prim_pos, sec_pos)
+	fig = spectrogram_figure(y, prim_pos, sec_pos, period=P if is_periodic else None)
 else:
 	fig = lightcurve_figure(y, prim_pos, sec_pos)
 
