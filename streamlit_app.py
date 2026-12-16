@@ -91,24 +91,22 @@ MODEL_FILES = sorted(glob.glob("*.pt") + glob.glob("models/*.pt"))
 #     return net.eval()
 from model import cnn1d, cnn2d  # <- your two class names
 
-# One entry per .pt file: which class builds it, and with what arguments
+# Which class builds which .pt file, and what kind of input it takes.
 MODEL_REGISTRY = {
-    "model_a.pt": (cnn1d, {}),                 # <- e.g. {"n_filters": 32}
-    "model_b.pt": (cnn2d, {"dropout": 0.3}),   # <- whatever you used in training
+    "cnn1d_best_model.pt": (cnn1d, "1d"),
+    "2DCNN_model_best_model.pt": (cnn2d, "2d"),
 }
 
 
 @st.cache_resource
 def load_model(path):
-    key = path.split("/")[-1]  # works for "model_a.pt" and "models/model_a.pt"
+    key = path.split("/")[-1]
     if key not in MODEL_REGISTRY:
-        raise ValueError(f"{key} is not in MODEL_REGISTRY")
-    cls, kwargs = MODEL_REGISTRY[key]
-
+        raise ValueError(f"{key} is not in MODEL_REGISTRY (edit the keys in streamlit_app.py)")
+    cls, _ = MODEL_REGISTRY[key]
     obj = torch.load(path, map_location="cpu", weights_only=False)
     state = obj["model_state_dict"] if "model_state_dict" in obj else obj
-
-    net = cls(**kwargs)
+    net = cls()
     net.load_state_dict(state)
     return net.eval()
 
