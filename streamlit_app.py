@@ -292,9 +292,9 @@ def lightcurve_figure(y, prim_pos, sec_pos):
 	ax_lc.set_title("Simulated lightcurve", fontsize=22)
 	ax_lc.legend()
     
-    # Orbit plots
-    primx, primy, primz = prim_pos[:, :int(P)]
-    secx, secy, secz = sec_pos[:, :int(P)]
+	# Orbit plots
+	primx, primy, primz = prim_pos[:, :int(P)]
+	secx, secy, secz = sec_pos[:, :int(P)]
     
 	axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
 	axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
@@ -304,7 +304,7 @@ def lightcurve_figure(y, prim_pos, sec_pos):
 	axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
 	axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
 
-    # This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
+	# This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
 	xmax = max(np.abs(axs_orbit[0].get_xlim()))
 	ymax = max(np.abs(axs_orbit[0].get_ylim()))
 	maxlim = max(xmax, ymax)
