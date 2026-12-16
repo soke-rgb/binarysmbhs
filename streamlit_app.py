@@ -136,12 +136,12 @@ st.title("Binary vs. Single SMBH Light Curve Classifier")
 
 with st.sidebar:
     st.header("Parameters")
-    is_periodic = st.checkbox("Periodic signal (binary)", value=True)
     with st.container(key="stoch"):
         sigma = st.slider("Sigma (noise amplitude)", 0.01, 0.4, value=0.2, step=0.01)
         tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, step=50)
     st.divider()
-    
+    is_periodic = st.checkbox("Periodic signal (binary)", value=True)
+
     log10_Mtot = st.slider("log10(Total Binary Mass)", 7, 11, 9, step=0.01, disabled=not is_periodic)
     Mtot = 10**log10_Mtot
     q = st.slider("Mass ratio", 0.05, 1, value=0.5, step=0.05, disabled=not is_periodic)
