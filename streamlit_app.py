@@ -206,6 +206,7 @@ secx, secy, secz = sec_pos[:, :int(P)]
 # Right side: lightcurve plot
 # Right side: lightcurve or spectrogram
 is_2d_model = model_name is not None and MODEL_REGISTRY.get(model_name.split("/")[-1], (None, None))[1] == "2d"
+st.write("selected:", model_name, "| is 2D:", is_2d_model)
 show_spec = False
 if is_2d_model:
     show_spec = st.checkbox("Show spectrogram instead of lightcurve")
