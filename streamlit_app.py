@@ -66,6 +66,7 @@ def preprocess(y):
 # Model loading (cached so each file loads only once)
 # ----------------------------------------------------------------------------
 MODEL_FILES = sorted(glob.glob("*.pt") + glob.glob("models/*.pt"))
+print(MODEL_FILES)
 
 
 # @st.cache_resource
@@ -90,6 +91,7 @@ MODEL_REGISTRY = {
 @st.cache_resource
 def load_model(path):
     key = path.split("/")[-1]
+    print(key)
     if key not in MODEL_REGISTRY:
         raise ValueError(f"{key} is not in MODEL_REGISTRY (edit the keys in streamlit_app.py)")
     cls, _ = MODEL_REGISTRY[key]
