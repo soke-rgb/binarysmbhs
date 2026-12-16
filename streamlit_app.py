@@ -84,7 +84,7 @@ MODEL_FILES = sorted(glob.glob("*.pt") + glob.glob("models/*.pt"))
 MODEL_REGISTRY = {
     "cnn1d_best_model.pt": (cnn1d, "Time-series CNN"),
     "2DCNN_model_best_model.pt": (cnn2d, "Spec-based CNN"),
-    "irr.pt": (IrregularStem, "Time-series Transformer"),    
+    "irr_large.pt": (IrregularStem, "Time-series Transformer"),    
 }
 
 @st.cache_resource
