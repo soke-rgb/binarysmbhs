@@ -80,17 +80,15 @@ MODEL_FILES = sorted(glob.glob("*.pt") + glob.glob("models/*.pt"))
 
 @st.cache_resource
 def load_model(path):
-    try:
-        model = torch.jit.load(path, map_location="cpu")  # TorchScript
-    except Exception:
-        model = torch.load(path, map_location="cpu", weights_only=False)  # full pickled model
-    if isinstance(model, dict):
-        # PLUG IN #3 (only if your .pt files are state_dicts): build your architecture here
-        #   from my_model import MyCNN
-        #   net = MyCNN(); net.load_state_dict(model); model = net
-        raise ValueError("This .pt file is a state_dict; see PLUG IN #3 in streamlit_app.py.")
-    return model.eval()
+    from model import cnn1d  # <- your file and class name
 
+    obj = torch.load(path, map_location="cpu", weights_only=False)
+    # Some training scripts save {"model_state_dict": ..., "epoch": ...} instead of bare weights
+    state = obj["model_state_dict"] if "model_state_dict" in obj else obj
+
+    net = cnn1d()  # <- same constructor arguments as in training
+    net.load_state_dict(state)
+    return net.eval()
 
 def run_model(model_name, y):
     x = torch.from_numpy(preprocess(y)).reshape(1, 1, -1)  # (batch, channel, time)
