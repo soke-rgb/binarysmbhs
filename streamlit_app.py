@@ -148,12 +148,16 @@ with st.sidebar:
     pomega = st.slider("Argument of pericenter", 0, 2 * np.pi, value=0, step=.05, disabled=not is_periodic)
     alphanu = st.slider("Spectral index", -2., 1., value=-0.4, step=.05, disabled=not is_periodic)
 
-    sigma = st.slider("Sigma (noise amplitude)", 0.01, 0.4, value=0.2, step=0.01)
-    tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, step=50)
+    #sigma = st.slider("Sigma (noise amplitude)", 0.01, 0.4, value=0.2, step=0.01)
+    #tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, step=50)
 
     cadence = st.slider('Observation Cadence', 1, 50, value=4, step=1)
-    
-    seed = st.number_input("Random seed", value=0, step=1)
+    # seed = st.number_input("Random seed", value=0, step=1)
+
+    st.divider()
+    with st.container(key="stoch"):
+        sigma = st.slider("Sigma (noise amplitude)", 0.01, 0.4, value=0.2, step=0.01)
+        tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, step=50)
 
     if MODEL_FILES:
         model_name = st.selectbox("Model", MODEL_FILES)
