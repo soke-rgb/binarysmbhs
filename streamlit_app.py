@@ -187,11 +187,11 @@ ax_lc.set_title("Simulated lightcurve", fontsize=22)
 ax_lc.legend()
 
 # Orbit plots
-axs_orbit[0].scatter(0, 0, marker='x', lw=5, color=(0, 0, 0, 0.25))
+axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
 axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
 axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
 
-axs_orbit[1].scatter(0, 0, marker='x', lw=5, color=(0, 0, 0, 0.25))
+axs_orbit[1].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
 axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
 axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
 
