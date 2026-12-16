@@ -186,7 +186,7 @@ For circular orbits, this changes the phase of the periodic signal. For eccentri
 
     
     if model_filelist:
-        model_key = st.selectbox("Model", model_name_dict.keys().tolist(), 
+        model_key = st.selectbox("Model", list(model_name_dict.keys()), 
                                   help="""Deep learning model used for prediction.
                                   'ts_cnn' = time-series-based (1D) Convolutional Neural Network;
                                   'spec_cnn' = spectrogram-based (2D) Convolutional Neural Network""")
