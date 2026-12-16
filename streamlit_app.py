@@ -150,9 +150,9 @@ with st.sidebar:
     alphanu = st.slider("Spectral index", -2., 1., value=-0.4, step=.05, disabled=not is_periodic)
 
     sigma = st.slider("Sigma (noise amplitude)", 0.01, 0.4, value=0.2, step=0.01)
-    tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, 1)
+    tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, step=50)
 
-    n_pts = st.slider('Number of Observations', 50, 1000, value=915, step=10)
+    n_pts = st.slider('Number of Observations', 50, 1000, value=910, step=10)
     
     seed = st.number_input("Random seed", value=0, step=1)
 
