@@ -65,7 +65,7 @@ def preprocess(y):
 # ----------------------------------------------------------------------------
 # Model loading (cached so each file loads only once)
 # ----------------------------------------------------------------------------
-MODEL_FILES = sorted(glob.glob("*.pt") + glob.glob("models/*.pt"))
+MODEL_FILES = glob.glob("models/*.pt"))
 
 # @st.cache_resource
 # def load_model(path):
@@ -88,31 +88,40 @@ MODEL_REGISTRY = {
 
 @st.cache_resource
 def load_model(path):
-    key = path.split("/")[-1]
+    key = path.split("/")[-1] # Grabs file name at the end of "path" string
+    
     if key not in MODEL_REGISTRY:
         raise ValueError(f"{key} is not in MODEL_REGISTRY (edit the keys in streamlit_app.py)")
 
-    print('Check .pt: ')
-    with open(path, "rb") as f:
-        print(f.read(200))
-    print()
-    cls, _ = MODEL_REGISTRY[key]
-    obj = torch.load(path, map_location="cpu", weights_only=False)
-    state = obj["model_state_dict"] if "model_state_dict" in obj else obj
-    net = cls()
-    net.load_state_dict(state)
-    return net.eval()
+    cls, _ = MODEL_REGISTRY[key]# Grabs model class (cls) from the registry
+    obj = torch.load(path, map_location="cpu", weights_only=False) # Loads the .pt model file (model state dictionary)
+    state = obj["model_state_dict"] if "model_state_dict" in obj else obj # Double checks that the object is a model state dictionary
+    net = cls() # Calls the class
+    net.load_state_dict(state) # Stitches the loaded state dictionary (obj['model_state_dict']) to the class
+    
+    return net.eval() # Gets the model ready to be applied to a new input tensor
 
 ###
 
 def run_model(model_name, y):
-    x = torch.from_numpy(preprocess(y)).reshape(1, 1, -1)  # (batch, channel, time)
-    with torch.no_grad():
+    x = torch.from_numpy(preprocess(y)).reshape(1, 1, -1) # (batch size, channel, time)
+    print('y check: ')
+    print(y)
+    print()
+
+    print('preprocessed y check: ')
+    print(preprocess(y))
+    print()
+
+    print('y check: ')
+    print()
+    
+    with torch.no_grad(): # I think this just lets torch know we don't need to save gradients for backprop, 
+        # we're just using the model for evaluation
         out = load_model(model_name)(x).flatten()
-    if out.numel() == 1:  # single sigmoid output = P(binary)
-        p1 = torch.sigmoid(out)[0].item()
-        return [1 - p1, p1]
-    return torch.softmax(out, dim=0).tolist()  # two logits
+
+    print(out)
+    return torch.softmax(out, dim=0).tolist() # Softmaxes the model outputs to perform model selection
 
 
 # ----------------------------------------------------------------------------
@@ -128,7 +137,7 @@ with st.sidebar:
     Mtot = 10**log10_Mtot
     q = st.slider("Mass ratio", 0.05, 1, value=0.5, step=0.05)
     P = st.slider("Orbital Period", 150, 3500, value=1000, step=50)
-    inc = st.slider("Inclination angle", 0, np.pi / 2. - 0.01, value=np.radians(83.), step=0.01)
+    inc = st.slider("Inclination angle", 0, np.pi / 2. - 0.01, value=np.radians(80.), step=0.01)
     ecc = st.slider("Eccentricity", 0, 0.99, value=0.2, step=.01)
     fs = st.slider("Fraction of secondary light", 0, 1, value=0.75, step=.01)
     pomega = st.slider("Argument of pericenter", 0, 2 * np.pi, value=0, step=.05)
