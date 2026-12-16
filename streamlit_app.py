@@ -59,7 +59,7 @@ def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigm
     stoch = stochastic_lightcurve(t_latent, sigma, tau, seed)
     if is_periodic:
         pmean_obj = PeriodicMean(Mtot=Mtot, q = q, P = P, inc = inc, ecc = ecc, fs = fs, pomega = pomega, alphanu = alphanu)
-        per = pmean_obj(t_latent * 86400)
+        per, primary_positions, secondary_positions = pmean_obj(t_latent * 86400) # Grab periodic signal, and orbital positions!
     else:
         per = np.ones_like(t_latent)  # periodic switched off
     per = -2.5 * np.log10(per)
@@ -67,7 +67,7 @@ def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigm
     t_obs = t_latent[::int(cadence)]
     y_obs = (stoch + per)[::int(cadence)]
     
-    return t_obs, y_obs, per
+    return t_obs, y_obs, per, primary_positions, secondary_positions
 
 # ----------------------------------------------------------------------------
 # Preprocessing step - identical to that used before training model
@@ -164,18 +164,28 @@ with st.sidebar:
 
 # Bulid light curve from slider-selected arguments
 params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed), cadence)
-t, y, per = make_lightcurve(*params, t_latent=t_latent)
+t, y, per, prim_pos, sec_pos = make_lightcurve(*params, t_latent=t_latent)
+primx, primy, primz = prim_pos # unpacking orbital positions
+secx, secy, secz = sec_pos
 
 # Right side: lightcurve plot
-fig, ax = plt.subplots(figsize=(10, 4.5))
-ax.scatter(t, y, s=3, color='black')
-ax.plot(t_latent, per, lw=0.75, color=(0, .4, 1, .75))
+fig = plt.figure(figsize=(11, 9))
 
-ax.set_xlabel("Time")
-ax.set_ylabel("Magnitudes")
-ax.invert_yaxis()
-ax.set_title("Simulated lightcurve!")
-fig.tight_layout()
+subfigs = fig.subfigures(1, 2, height_ratios=[0.8, 1], hspace=0.15)
+ax_lc = subfigs[0].subplots()
+axs_orbit = subfigs[1].subplots(1, 2, wspace=0.25)
+
+ax_lc.scatter(t, y, s=3, color='black', label='Observed Light Curve')
+ax_lc.plot(t_latent, per, lw=0.75, color=(0, .4, 1, .75), label='Periodic Signal')
+
+ax_lc.set_xlabel("Time [days]", fontsize=15)
+ax_lc.set_ylabel("Brightness [magnitudes]", fontsize=15)
+ax_lc.invert_yaxis()
+ax_lc.set_title("Simulated lightcurve", fontsize=22)
+
+axs_orbit[0].scatter(primx, primy, s=5, c=primz, cmap='plasma')
+axs_orbit[1].scatter(primx, primz, s=5, c=primz, cmap='plasma')
+
 st.pyplot(fig)
 plt.close(fig)
 
