@@ -253,36 +253,33 @@ def spectrogram_figure(y, prim_pos, sec_pos, period=None):
     fig.colorbar(im, ax=ax_spec, label='log(Power Spectral Density)')
     if period:
         ax_spec.axhline(1. / period, color='red', lw=1.5, label='Injected Frequency')
-    
+		pass
+	
     # Orbit plots
     primx, primy, primz = prim_pos[:, :int(P)]
     secx, secy, secz = sec_pos[:, :int(P)]
-    
-    axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
-    axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
-    axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
+	axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+	axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
+	axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
+	axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
+	axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
 
-    axs_orbit[1].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
-    axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
-    axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
+	# This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
+	xmax = max(np.abs(axs_orbit[0].get_xlim()))
+	ymax = max(np.abs(axs_orbit[0].get_ylim()))
+	maxlim = max(xmax, ymax)
+	axs_orbit[0].set_xlim(-maxlim, maxlim)
+	axs_orbit[0].set_ylim(-maxlim, maxlim)
 
-    # This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
-    xmax = max(np.abs(axs_orbit[0].get_xlim()))
-    ymax = max(np.abs(axs_orbit[0].get_ylim()))
-    maxlim = max(xmax, ymax)
-    axs_orbit[0].set_xlim(-maxlim, maxlim)
-    axs_orbit[0].set_ylim(-maxlim, maxlim)
+	xmax = max(np.abs(axs_orbit[1].get_xlim()))
+	ymax = max(np.abs(axs_orbit[1].get_ylim()))
+	maxlim = max(xmax, ymax)
+	axs_orbit[1].set_xlim(-maxlim, maxlim)
+	axs_orbit[1].set_ylim(-maxlim, maxlim)
 
-    xmax = max(np.abs(axs_orbit[1].get_xlim()))
-    ymax = max(np.abs(axs_orbit[1].get_ylim()))
-    maxlim = max(xmax, ymax)
-    axs_orbit[1].set_xlim(-maxlim, maxlim)
-    axs_orbit[1].set_ylim(-maxlim, maxlim)
-
-    axs_orbit[0].set_title("Edge-on (observer's) view")
+	axs_orbit[0].set_title("Edge-on (observer's) view")
 	axs_orbit[1].set_title("Top-down view")
-
-    return fig
+	return fig
 
 def lightcurve_figure(y, prim_pos, sec_pos):
     fig, _, ax_lc, axs_orbit = generate_basefig(ax1left=0.1, ax1right=0.8)
@@ -301,31 +298,31 @@ def lightcurve_figure(y, prim_pos, sec_pos):
     primx, primy, primz = prim_pos[:, :int(P)]
     secx, secy, secz = sec_pos[:, :int(P)]
     
-    axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
-    axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
-    axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
+	axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+	axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
+	axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
 
-    axs_orbit[1].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
-    axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
-    axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
+	axs_orbit[1].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
+	axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
+	axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
 
     # This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
-    xmax = max(np.abs(axs_orbit[0].get_xlim()))
-    ymax = max(np.abs(axs_orbit[0].get_ylim()))
-    maxlim = max(xmax, ymax)
-    axs_orbit[0].set_xlim(-maxlim, maxlim)
-    axs_orbit[0].set_ylim(-maxlim, maxlim)
+	xmax = max(np.abs(axs_orbit[0].get_xlim()))
+	ymax = max(np.abs(axs_orbit[0].get_ylim()))
+	maxlim = max(xmax, ymax)
+	axs_orbit[0].set_xlim(-maxlim, maxlim)
+	axs_orbit[0].set_ylim(-maxlim, maxlim)
 
-    xmax = max(np.abs(axs_orbit[1].get_xlim()))
-    ymax = max(np.abs(axs_orbit[1].get_ylim()))
-    maxlim = max(xmax, ymax)
-    axs_orbit[1].set_xlim(-maxlim, maxlim)
-    axs_orbit[1].set_ylim(-maxlim, maxlim)
+	xmax = max(np.abs(axs_orbit[1].get_xlim()))
+	ymax = max(np.abs(axs_orbit[1].get_ylim()))
+	maxlim = max(xmax, ymax)
+	axs_orbit[1].set_xlim(-maxlim, maxlim)
+	axs_orbit[1].set_ylim(-maxlim, maxlim)
 
-    axs_orbit[0].set_title("Edge-on (observer's) view")
+	axs_orbit[0].set_title("Edge-on (observer's) view")
 	axs_orbit[1].set_title("Top-down view")
 
-    return fig
+	return fig
 
 
 
