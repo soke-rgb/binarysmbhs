@@ -165,7 +165,9 @@ with st.sidebar:
     
 
     if MODEL_FILES:
-        model_name = st.selectbox("Model", MODEL_FILES, help="Deep learning model used for prediction. ts_cnn = time series (1D) convolutional neural network, spec_cnn = spectrogram based (2D) convolutional neural network")
+        model_name = st.selectbox("Model", MODEL_FILES, help="Deep learning model used for prediction. 
+        ts_cnn = time series (1D) convolutional neural network,
+        spec_cnn = spectrogram based (2D) convolutional neural network")
     else:
         model_name = None
         st.warning("No .pt model found. Put your model file(s) next to streamlit_app.py.")
