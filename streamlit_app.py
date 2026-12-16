@@ -62,6 +62,7 @@ def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigm
         per, primary_positions, secondary_positions = pmean_obj(t_latent * 86400) # Grab periodic signal, and orbital positions!
     else:
         per = np.ones_like(t_latent)  # periodic switched off
+        primary_positions = secondary_positions = np.zeros_like(t_latent)
     per = -2.5 * np.log10(per)
 
     t_obs = t_latent[::int(cadence)]
