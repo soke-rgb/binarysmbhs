@@ -145,7 +145,10 @@ class PeriodicMean:
         magni = self._one_minus_fs * dop1 + self._fs * dop2 * mlens
         magni = np.where(flip, self._one_minus_fs * dop1 * mlens + self._fs * dop2, magni)
 
-        return np.nan_to_num(magni, nan=0.0, posinf=0.0, neginf=0.0)#, dop1, dop2
+        prim_pos = (x1, y1, z1)
+        sec_pos = (x2, y2, z2)
+
+        return np.nan_to_num(magni, nan=0.0, posinf=0.0, neginf=0.0), prim_pos, sec_pos
 
 # Function to ensure (part of the) periodic signal amplitude doesn't exceed 0.5
 def rdb_amp_pass(i, theta, t, lower=0.015, upper=0.75, return_params=False, return_amp=False):
