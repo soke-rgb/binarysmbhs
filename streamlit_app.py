@@ -137,12 +137,15 @@ st.title("Binary vs. Single SMBH Light Curve Classifier")
 with st.sidebar:
     st.header("Parameters")
     with st.container(key="stoch"):
-        sigma = st.slider("Sigma (noise amplitude)", 0.01, 0.4, value=0.2, step=0.01)
-        tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, step=50)
+        sigma = st.slider("Sigma (noise amplitude)", 0.01, 0.4, value=0.2, step=0.01,
+                         help="Overall amplitude of the random variability. Larger sigma means bigger stochastic swings.")
+        tau = st.slider("Tau (noise timescale)", 105, 3500, value=500, step=50,
+                        help="Characteristic timescale of the damped random walk. Smaller tau gives rapid wiggles, and larger tau gives slow drifts.")
     st.divider()
     is_periodic = st.checkbox("Periodic signal (binary)", value=True)
 
-    log10_Mtot = st.slider("log10(Total Binary Mass)", 7, 11, 9, step=0.01, disabled=not is_periodic)
+    log10_Mtot = st.slider("log10(Total Binary Mass)", 7, 11, 9, step=0.01, disabled=not is_periodic,,
+                        help="Total mass [M_sun]")
     Mtot = 10**log10_Mtot
     q = st.slider("Mass ratio", 0.05, 1, value=0.5, step=0.05, disabled=not is_periodic)
     P = st.slider("Orbital Period", 150, 3500, value=1000, step=50, disabled=not is_periodic)
