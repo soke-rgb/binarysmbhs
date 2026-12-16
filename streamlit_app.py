@@ -21,20 +21,13 @@ import matplotlib.pyplot as plt
 # ----------------------------------------------------------------------------
 N_POINTS = 915          # number of time samples fed to the CNN
 T_MAX = 3650.0           # total duration of the lightcurve (same units as period/tau)
-CLASS_NAMES = ["Binary SMBH (periodic + stochastic)","Single SMBH (stochastic only)"]
+CLASS_NAMES = ["Binary SMBH (periodic + stochastic)", "Single SMBH (stochastic only)"]
 # ^ order must match your network's output indices (index 0, index 1)
 
 T = np.linspace(0.0, T_MAX, N_POINTS)
 
 # ----------------------------------------------------------------------------
-# PLUG IN #1: your periodic lightcurve function
-# Must return an array the same length as t, centered around 1 (it gets multiplied
-# with the stochastic lightcurve). Add/rename parameters as needed, and make
-# matching sliders in the sidebar below.
-# ----------------------------------------------------------------------------
-def periodic_lightcurve(t, period, amplitude, phase):
-    return 1.0 + amplitude * np.sin(2 * np.pi * t / period + phase)  # placeholder, replace me
-
+# PLUG IN #1: your periodic lightcurve function - 12/15: Replaced this with my periodic mean function!
 
 # ----------------------------------------------------------------------------
 # Stochastic part: damped random walk with tinygp
@@ -43,7 +36,7 @@ def stochastic_lightcurve(t, sigma, tau, seed):
     kernel = kernels.quasisep.Exp(scale=tau, sigma=sigma**2)
     gp = GaussianProcess(kernel, t, diag=1e-8)
     drw = np.asarray(gp.sample(jax.random.PRNGKey(int(seed))))
-    # drw -= np.mean(drw)
+    drw = drw - np.mean(drw) # zero the DRW!
     return drw
 
 
@@ -56,11 +49,7 @@ def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigm
     else:
         per = np.ones_like(T)  # periodic switched off
     per = -2.5 * np.log10(per)
-
-    print('per shape: ')
-    print(per.shape)
-    print(per)
-    print()
+    
     return stoch + per, per
 
 
@@ -95,6 +84,7 @@ from model import cnn1d, cnn2d  # <- your two class names
 MODEL_REGISTRY = {
     "cnn1d_best_model.pt": (cnn1d, "1d"),
     "2DCNN_model_best_model.pt": (cnn2d, "2d"),
+    
 }
 
 
@@ -125,22 +115,21 @@ def run_model(model_name, y):
 # ----------------------------------------------------------------------------
 # UI: sidebar (left) = controls, main area (right) = plot
 # ----------------------------------------------------------------------------
-st.set_page_config(page_title="SMBH Lightcurve Classifier", layout="wide")
-st.title("Binary vs. Single SMBH Lightcurve Classifier")
+st.set_page_config(page_title="Light Curve Classifier", layout="wide")
+st.title("Binary vs. Single SMBH Light Curve Classifier")
 
 with st.sidebar:
     st.header("Parameters")
     is_periodic = st.checkbox("Periodic signal (binary)", value=True)
-    # PLUG IN: add sliders here for your periodic function's parameters
     log10_Mtot = st.slider("log10(Total Binary Mass)", 7, 11, 9, step=0.01)
     Mtot = 10**log10_Mtot
-    q = st.slider("Mass ratio", 0.05, 1, 0.5, step=0.05)
-    P = st.slider("Orbital Period", 30, 3500, 30, step=35)
-    inc = st.slider("Inclination angle", 0, np.pi / 2. - 0.01, np.radians(83.), step=0.01)
-    ecc = st.slider("Eccentricity", 0, 0.99, 0.2, step=.05)
-    fs = st.slider("Fraction of secondary light", 0, 1, 0.75, step=.01)
-    pomega = st.slider("Argument of pericenter", 0, 2 * np.pi, 0, step=.1)
-    alphanu = st.slider("Spectral index", -2., 0, -0.4, step=.1)
+    q = st.slider("Mass ratio", 0.05, 1, value=0.5, step=0.05)
+    P = st.slider("Orbital Period", 150, 3500, value=1000, step=50)
+    inc = st.slider("Inclination angle", 0, np.pi / 2. - 0.01, value=np.radians(83.), step=0.01)
+    ecc = st.slider("Eccentricity", 0, 0.99, value=0.2, step=.01)
+    fs = st.slider("Fraction of secondary light", 0, 1, value=0.75, step=.01)
+    pomega = st.slider("Argument of pericenter", 0, value=2 * np.pi, 0, step=.05)
+    alphanu = st.slider("Spectral index", -2., 1., -value=0.4, step=.05)
     
     sigma = st.slider("Sigma (DRW amplitude)", 0.01, 0.4, 0.2, step=0.01)
     tau = st.slider("Tau (DRW timescale)", 30, 3500, 30, 1)
@@ -157,8 +146,6 @@ with st.sidebar:
 
 params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed))
 y, per = make_lightcurve(*params)
-
-print(y.shape)
 
 # Right side: lightcurve plot
 fig, ax = plt.subplots(figsize=(10, 4.5))
