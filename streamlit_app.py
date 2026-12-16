@@ -123,28 +123,16 @@ def load_model(path):
     return net.eval() # Gets the model ready to be applied to a new input tensor
 
 ###
-
 def run_model(model_name, y):
-    x = torch.from_numpy(preprocess_1d(y)).reshape(1, 1, -1) # (batch size, channel, time)
-    # print('y check: ')
-    # print(y)
-    # print()
-
-    # print('preprocessed y check: ')
-    # print(preprocess(y))
-    # print()
-
-    # print('y check: ')
-    # print()
-    
-    with torch.no_grad(): # I think this just lets torch know we don't need to save gradients for backprop, 
-        # we're just using the model for evaluation
+    kind = MODEL_REGISTRY[model_name.split("/")[-1]][1]
+    if kind == "1d":
+        x = torch.from_numpy(preprocess_1d(y)).reshape(1, 1, -1)       # (batch, channel, time)
+    else:
+        x = torch.from_numpy(preprocess_2d(y)).reshape(1, 1, 229, 86)  # (batch, channel, freq, time)
+    with torch.no_grad():
         out = load_model(model_name)(x).flatten()
+    return torch.softmax(out, dim=0).tolist()  # both networks output two logits
 
-    # print('out check: ')
-    # print(out)
-    # print()
-    return torch.softmax(out, dim=0).tolist() # Softmaxes the model outputs to perform model selection
 
 def spectrogram_figure(y, period=None):
     SFT = get_sft(len(y))
