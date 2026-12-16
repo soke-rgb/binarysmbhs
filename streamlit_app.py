@@ -91,6 +91,11 @@ def load_model(path):
     key = path.split("/")[-1]
     if key not in MODEL_REGISTRY:
         raise ValueError(f"{key} is not in MODEL_REGISTRY (edit the keys in streamlit_app.py)")
+
+    print('Check .pt: ')
+    with open(path, "rb") as f:
+        print(f.read(200))
+    print()
     cls, _ = MODEL_REGISTRY[key]
     obj = torch.load(path, map_location="cpu", weights_only=False)
     state = obj["model_state_dict"] if "model_state_dict" in obj else obj
