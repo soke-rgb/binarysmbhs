@@ -66,8 +66,6 @@ def preprocess(y):
 # Model loading (cached so each file loads only once)
 # ----------------------------------------------------------------------------
 MODEL_FILES = sorted(glob.glob("*.pt") + glob.glob("models/*.pt"))
-print(MODEL_FILES)
-
 
 # @st.cache_resource
 # def load_model(path):
@@ -83,15 +81,14 @@ print(MODEL_FILES)
 
 # Which class builds which .pt file, and what kind of input it takes.
 MODEL_REGISTRY = {
-    "cnn1d_best_model.pt": (cnn1d, "Time-series CNN"),
-    "2DCNN_model_best_model.pt": (cnn2d, "Spec-based CNN"),
-    "irr_large.pt": (IrregularStem, "Time-series Transformer"),    
+    "ts_cnn.pt": (cnn1d, "Time-series CNN"),
+    "spec_cnn.pt": (cnn2d, "Spec-based CNN"),
+    "ts_transformer.pt": (IrregularStem, "Time-series Transformer"),    
 }
 
 @st.cache_resource
 def load_model(path):
     key = path.split("/")[-1]
-    print(key)
     if key not in MODEL_REGISTRY:
         raise ValueError(f"{key} is not in MODEL_REGISTRY (edit the keys in streamlit_app.py)")
     cls, _ = MODEL_REGISTRY[key]
