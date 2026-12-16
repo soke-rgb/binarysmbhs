@@ -145,8 +145,8 @@ class PeriodicMean:
         magni = self._one_minus_fs * dop1 + self._fs * dop2 * mlens
         magni = np.where(flip, self._one_minus_fs * dop1 * mlens + self._fs * dop2, magni)
 
-        prim_pos = (x1, y1, z1)
-        sec_pos = (x2, y2, z2)
+        prim_pos = np.array([x1, y1, z1])
+        sec_pos = np.array([x2, y2, z2])
 
         return np.nan_to_num(magni, nan=0.0, posinf=0.0, neginf=0.0), prim_pos, sec_pos
 
