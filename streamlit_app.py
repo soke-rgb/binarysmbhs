@@ -12,6 +12,7 @@ import streamlit as st
 import torch
 from tinygp import GaussianProcess, kernels
 from sims_for_transformer import PeriodicMean
+from models import cnn1d, cnn2d, IrregularStem
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -78,15 +79,13 @@ MODEL_FILES = sorted(glob.glob("*.pt") + glob.glob("models/*.pt"))
 #     net = cnn1d()  # <- same constructor arguments as in training
 #     net.load_state_dict(state)
 #     return net.eval()
-from model import cnn1d, cnn2d  # <- your two class names
 
 # Which class builds which .pt file, and what kind of input it takes.
 MODEL_REGISTRY = {
-    "cnn1d_best_model.pt": (cnn1d, "1d"),
-    "2DCNN_model_best_model.pt": (cnn2d, "2d"),
-    
+    "cnn1d_best_model.pt": (cnn1d, "Time-series CNN"),
+    "2DCNN_model_best_model.pt": (cnn2d, "Spec-based CNN"),
+    "irr.pt": (IrregularStem, "Time-series Transformer"),    
 }
-
 
 @st.cache_resource
 def load_model(path):
