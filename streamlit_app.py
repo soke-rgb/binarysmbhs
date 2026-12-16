@@ -45,7 +45,7 @@ def stochastic_lightcurve(t, sigma, tau, seed):
 
 
 @st.cache_data
-def make_lightcurve(is_periodic, t, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, seed):
+def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, seed, t):
     stoch = stochastic_lightcurve(t, sigma, tau, seed)
     if is_periodic:
         pmean_obj = PeriodicMean(Mtot=Mtot, q = q, P = P, inc = inc, ecc = ecc, fs = fs, pomega = pomega, alphanu = alphanu)
@@ -165,8 +165,8 @@ with st.sidebar:
     predict_clicked = st.button("Predict", type="primary", disabled=model_name is None)
 
 t = generate_time_arr(n_pts=n_pts)
-params = (is_periodic, t, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed))
-y, per = make_lightcurve(*params)
+params = (is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigma, tau, int(seed))
+y, per = make_lightcurve(*params, t=t)
 
 # Right side: lightcurve plot
 fig, ax = plt.subplots(figsize=(10, 4.5))
