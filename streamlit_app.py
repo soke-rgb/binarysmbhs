@@ -144,7 +144,7 @@ with st.sidebar:
     st.divider()
     is_periodic = st.checkbox("Periodic signal (binary)", value=True)
 
-    log10_Mtot = st.slider("log10(Total Binary Mass)", 7, 11, 9, step=0.01, disabled=not is_periodic,,
+    log10_Mtot = st.slider("log10(Total Binary Mass)", 7, 11, 9, step=0.01, disabled=not is_periodic,
                         help="Total mass [M_sun]")
     Mtot = 10**log10_Mtot
     q = st.slider("Mass ratio", 0.05, 1, value=0.5, step=0.05, disabled=not is_periodic)
