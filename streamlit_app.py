@@ -187,11 +187,11 @@ def spectrogram_figure(y, period=None):
 	# This part just ensures the orbit axes are always square and have the correct aspect ratio, so it's obvious when an orbit is eccentric
 	xmax = max(np.abs(axs_orbit[0].get_xlim()))
 	ymax = max(np.abs(axs_orbit[0].get_ylim()))
-    maxlim = max(xmax, ymax)
-    axs_orbit[0].set_xlim(-maxlim, maxlim)
-    axs_orbit[0].set_ylim(-maxlim, maxlim)
-
-    xmax = max(np.abs(axs_orbit[1].get_xlim()))
+	maxlim = max(xmax, ymax)
+	axs_orbit[0].set_xlim(-maxlim, maxlim)
+	axs_orbit[0].set_ylim(-maxlim, maxlim)
+	
+	xmax = max(np.abs(axs_orbit[1].get_xlim()))
     ymax = max(np.abs(axs_orbit[1].get_ylim()))
     maxlim = max(xmax, ymax)
     axs_orbit[1].set_xlim(-maxlim, maxlim)
