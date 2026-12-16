@@ -192,14 +192,13 @@ def spectrogram_figure(y, period=None):
 	axs_orbit[0].set_ylim(-maxlim, maxlim)
 	
 	xmax = max(np.abs(axs_orbit[1].get_xlim()))
-    ymax = max(np.abs(axs_orbit[1].get_ylim()))
-    maxlim = max(xmax, ymax)
-    axs_orbit[1].set_xlim(-maxlim, maxlim)
-    axs_orbit[1].set_ylim(-maxlim, maxlim)
-
+	ymax = max(np.abs(axs_orbit[1].get_ylim()))
+	maxlim = max(xmax, ymax)
+	axs_orbit[1].set_xlim(-maxlim, maxlim)
+	axs_orbit[1].set_ylim(-maxlim, maxlim)
     axs_orbit[0].set_title("Edge-on (observer's) view")
     axs_orbit[1].set_title("Top-down view")
-
+	
     return fig
 
 
