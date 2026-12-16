@@ -69,7 +69,7 @@ def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigm
     return y_obs, per
 
 # ----------------------------------------------------------------------------
-Preprocessing step - identical to that used before training model
+# Preprocessing step - identical to that used before training model
 # ----------------------------------------------------------------------------
 def preprocess(y):
     y = (y - y.mean()) / max(y.std(), 1e-20)  # placeholder, replace me
