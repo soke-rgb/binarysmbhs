@@ -11,13 +11,15 @@ import numpy as np
 import streamlit as st
 import torch
 from tinygp import GaussianProcess, kernels
+from scipy.signal import ShortTimeFFT
+from scipy.signal.windows import hann
 from sims_for_transformer import PeriodicMean
 from models import cnn1d, cnn2d, IrregularStem
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-CLASS_NAMES = ['Single SMBH (noise only)', 'Binary SMBH (periodic signal + noise)']
+class_names = ['Single SMBH (noise only)', 'Binary SMBH (periodic signal + noise)']
 
 # ----------------------------------------------------------------------------
 # Building light curve
@@ -400,7 +402,7 @@ with st.sidebar:
     st.header("Prediction")
     if "result" in st.session_state:
         used_params, used_model, probs = st.session_state["result"]
-        for name, p in zip(CLASS_NAMES, probs):
+        for name, p in zip(class_names, probs):
             st.write(name)
             st.progress(float(p), text=f"{p:.1%}")
         if (used_params, used_model) != (params, model_name):
