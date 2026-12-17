@@ -333,7 +333,7 @@ t, y, per, prim_pos, sec_pos = make_lightcurve(*params, t_latent=t_latent) # Bui
 primx, primy, primz = prim_pos[:, :int(P)] # unpacking orbital positions
 secx, secy, secz = sec_pos[:, :int(P)]
 
-is_2d_model = model_name is not None and model_registry.get(model_name.split('/')[-1], (None, None))[1] == '2d'
+is_2d_model = model_name is not None and 'spec' in model_name
 show_spec = False
 if is_2d_model:
     show_spec = st.checkbox('Show spectrogram instead of light curve')
