@@ -224,7 +224,7 @@ def run_model(model_name, y):
 # ----------------------------------------------------------------------------
 st.set_page_config(page_title="Light Curve Classifier", layout="wide")
 st.title("Binary vs. Single SMBH Light Curve Classifier", 
-		help='SMBH = Supermassive Black Hole. SMBHs change brightness randomly, so their light curves look noisy. When two of these objects orbit each other (a SMBH binary, or SMBHB), the system's brightness also varies periodically.')
+		help="SMBH = Supermassive Black Hole. SMBHs change brightness randomly, so their light curves look noisy. When two of these objects orbit each other (a SMBH binary, or SMBHB), the system's brightness also varies periodically.")
 
 with st.sidebar:
     st.header("Parameters")
