@@ -119,3 +119,85 @@ class IrregularStem(nn.Module):
                               torch.log1p(t/self.period_min).unsqueeze(-1),
                               phase.sin(), phase.cos()), dim=-1)
         return self.embed(features.masked_fill(mask.unsqueeze(-1), 0))
+
+
+class PeriodicWhisper(nn.Module):
+    def __init__(self, mode='spectrogram', d_model=128, heads=4, layers=4,
+                 dropout=0.1, n_fft=256, hop=32, patch=8, period_min=8., period_max=128.):
+        super().__init__()
+        self.mode, self.patch = mode, patch
+        if d_model % 2 or d_model % heads:
+            raise ValueError('d_model must be even and divisible by heads')
+        if mode == 'spectrogram':
+            if n_fft < 8 or n_fft % 4 or not 0 < hop <= n_fft//2:
+                raise ValueError('n_fft must be divisible by 4; 0 < hop <= n_fft/2')
+            self.stem = SpectralStem(d_model, n_fft, hop)
+        elif mode == 'raw':
+            # Nonoverlapping learned patches, directly from the measured values.
+            # self.stem = nn.Conv1d(1, d_model, kernel_size=patch, stride=patch)
+            self.stem = nn.Sequential(
+                nn.Conv1d(1, 64, kernel_size=7, padding=3),
+                nn.GELU(),
+                nn.Conv1d(64, d_model, kernel_size=5, padding=2),
+                nn.GELU(),
+                nn.Conv1d(d_model, d_model, kernel_size=3, stride=2, 
+                          padding=1),
+                nn.GELU(),
+            )
+        elif mode == 'irregular':
+            self.stem = IrregularStem(d_model, period_min, period_max)
+        else:
+            raise ValueError(mode)
+        self.blocks = nn.ModuleList([
+            nn.TransformerEncoderLayer(d_model, heads, 4*d_model, dropout,
+                                       activation='gelu', batch_first=True, norm_first=True)
+            for _ in range(layers)])
+        self.norm = nn.LayerNorm(d_model)
+        self.pool = nn.Linear(d_model, 1)
+        self.classifier = nn.Sequential(nn.Linear(d_model, d_model//2), nn.GELU(),
+                                        nn.Dropout(dropout), nn.Linear(d_model//2, 1))
+
+    def forward(self, x, t=None, dy=None, mask=None):
+        if self.mode == 'spectrogram':
+            z = self.stem(x)
+        elif self.mode == 'raw':
+            # Pad the final partial patch; no whole padding tokens in regular mode.
+            # z = self.stem(F.pad(x[:, None, :], (0, (-x.shape[1]) % self.patch))).transpose(1, 2)
+            z = self.stem(x.unsqueeze(1)).transpose(1, 2)
+        else:
+            z = self.stem(x, t, dy, mask)
+        if self.mode != 'irregular':
+            z = z + sinusoidal_positions(z.shape[1], z.shape[2], z.device).to(z.dtype)
+        for block in self.blocks:
+            z = block(z, src_key_padding_mask=mask)
+        z = self.norm(z)
+        scores = self.pool(z).squeeze(-1).float()
+        if mask is not None:
+            scores = scores.masked_fill(mask, float('-inf'))
+        weights = scores.softmax(dim=1).to(z.dtype)
+        pooled = (weights.unsqueeze(-1) * z).sum(dim=1)
+        return self.classifier(pooled).squeeze(-1)  # logits, not probabilities
+
+    @torch.no_grad()
+    def initialize_whisper(self):
+        """Optional actual transfer from Whisper-tiny (no speech decoder).
+        Only attention/MLP/norm weights transfer; the new stem/head stay random.
+        Requires transformers and access to Hugging Face weights.
+        """
+        from transformers import WhisperModel
+        src = WhisperModel.from_pretrained('openai/whisper-tiny').encoder
+        if len(self.blocks) != len(src.layers) or self.norm.normalized_shape != (384,):
+            raise ValueError('Whisper-tiny requires d_model=384, heads=6, layers=4')
+        for dst, layer in zip(self.blocks, src.layers):
+            attn = layer.self_attn
+            q, k, v = attn.q_proj, attn.k_proj, attn.v_proj
+            dst.self_attn.in_proj_weight.copy_(torch.cat([q.weight, k.weight, v.weight]))
+            biases = [p.bias if p.bias is not None else torch.zeros(p.out_features, dtype=p.weight.dtype)
+                      for p in (q, k, v)]
+            dst.self_attn.in_proj_bias.copy_(torch.cat(biases))
+            dst.self_attn.out_proj.load_state_dict(attn.out_proj.state_dict())
+            dst.linear1.load_state_dict(layer.fc1.state_dict())
+            dst.linear2.load_state_dict(layer.fc2.state_dict())
+            dst.norm1.load_state_dict(layer.self_attn_layer_norm.state_dict())
+            dst.norm2.load_state_dict(layer.final_layer_norm.state_dict())
+        self.norm.load_state_dict(src.layer_norm.state_dict())
