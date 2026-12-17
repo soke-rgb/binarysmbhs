@@ -83,8 +83,8 @@ def spec_data(lc, freqs):
 # ----------------------------------------------------------------------------
 # Preprocessing step - identical to that used before training model
 # ----------------------------------------------------------------------------
-mean_1d, std_1d = -0.002, 0.4
-mean_2d, std_2d = -36., 17.
+mean_1d, std_1d = -0.0018012134131478886, 0.22502126270755157
+mean_2d, std_2d = -36.58427807118383, 17.873998000634156
 
 def preprocess_1d(y):
     y = (y - mean_1d) / max(std_1d, 1e-20)  # placeholder, replace me
@@ -278,6 +278,11 @@ def spectrogram_figure(y, prim_pos, sec_pos, period=None):
 	axs_orbit[1].set_xlim(-maxlim, maxlim)
 	axs_orbit[1].set_ylim(-maxlim, maxlim)
 
+	axs_orbit[0].set_xticks([])
+	axs_orbit[0].set_yticks([])
+	axs_orbit[1].set_xticks([])
+	axs_orbit[1].set_yticks([])
+
 	axs_orbit[0].set_title("Edge-on (observer's) view")
 	axs_orbit[1].set_title("Top-down view")
 	return fig
@@ -318,6 +323,11 @@ def lightcurve_figure(y, prim_pos, sec_pos):
 	maxlim = max(xmax, ymax)
 	axs_orbit[1].set_xlim(-maxlim, maxlim)
 	axs_orbit[1].set_ylim(-maxlim, maxlim)
+
+	axs_orbit[0].set_xticks([])
+	axs_orbit[0].set_yticks([])
+	axs_orbit[1].set_xticks([])
+	axs_orbit[1].set_yticks([])
 
 	axs_orbit[0].set_title("Edge-on (observer's) view")
 	axs_orbit[1].set_title("Top-down view")
