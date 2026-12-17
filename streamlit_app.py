@@ -116,7 +116,7 @@ model_registry = { # Stitches each .pt file to its corresponding model
 
 @st.cache_resource
 def load_model(path):
-    key = path.split("/")[-1] # Grabs file name at the end of "path" string
+    key = path
     
     if key not in model_registry:
         raise ValueError(f"{key} is not in `model_registry`")
