@@ -110,8 +110,8 @@ model_name_dict = {
 model_registry = { # Stitches each .pt file to its corresponding model
     'models/ts_cnn.pt': (cnn1d, "Time-Series-based (1D) CNN"),
     'models/spec_cnn.pt': (cnn2d, "Spectrogram-based (2D) CNN"),
-    'models/ts_transformer.pt': (IrregularStem, "Time-Series-based Transformer"),
-    'models/spec_transformer.pt': (None, 'Spectrogram-based Transformer'),
+    'models/ts_transformer.pt': (IrregularStem, "Time-Series-based (1D) Transformer"),
+    'models/spec_transformer.pt': (None, 'Spectrogram-based (2D) Transformer'),
 }
 
 @st.cache_resource
