@@ -74,7 +74,7 @@ def make_lightcurve(is_periodic, Mtot, q, P, inc, ecc, fs, pomega, alphanu, sigm
 
 freqs = 1. / 4 # 4 days is the trained cadence
 def get_sft(n, freqs):
-    return ShortTimeFFT(hann(n // 2), hop=16, freqs=freqs, scale_to='psd')
+    return ShortTimeFFT(hann(n // 2), hop=16, fs=freqs, scale_to='psd')
 
 def spec_data(lc, freqs):
     Sx = get_sft(len(lc), freqs).spectrogram(lc)
