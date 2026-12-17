@@ -463,7 +463,7 @@ if predict_clicked:
 	if 'Transformer' in model_name:
 		st.session_state['result'] = (params, model_name, run_irregular_model(model_name, y))
 	else:
-    	st.session_state["result"] = (params, model_name, run_model(model_name, y))
+		st.session_state["result"] = (params, model_name, run_model(model_name, y))
 
 with st.sidebar:
     st.header("Prediction")
