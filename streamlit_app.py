@@ -110,24 +110,76 @@ model_name_dict = {
 model_registry = { # Stitches each .pt file to its corresponding model
     'models/ts_cnn.pt': (cnn1d, "Time-Series-based (1D) CNN"),
     'models/spec_cnn.pt': (cnn2d, "Spectrogram-based (2D) CNN"),
-    'models/ts_transformer.pt': (IrregularStem, "Time-Series-based (1D) Transformer"),
+	'models/ts_transformer.pt': (PeriodicWhisper, "Time-Series-based (1D) Transformer"),
+    # 'models/ts_transformer.pt': (IrregularStem, "Time-Series-based (1D) Transformer"),
     'models/spec_transformer.pt': (None, 'Spectrogram-based (2D) Transformer'),
 }
 
 @st.cache_resource
 def load_model(path):
-    key = path
-    
-    if key not in model_registry:
-        raise ValueError(f"{key} is not in `model_registry`")
+    if path not in model_registry:
+        raise ValueError(f"{path} is not in model_registry")
 
-    cls, _ = model_registry[key]# Grabs model class (cls) from the registry
-    obj = torch.load(path, map_location="cpu", weights_only=False) # Loads the .pt model file (model state dictionary)
-    state = obj["model_state_dict"] if "model_state_dict" in obj else obj # Double checks that the object is a model state dictionary
-    net = cls() # Calls the class
-    net.load_state_dict(state) # Stitches the loaded state dictionary (obj['model_state_dict']) to the class
+    cls, _ = model_registry[path]
+    obj = torch.load(path, map_location="cpu",
+                     weights_only=True)
+
+    if "config" in obj and "state_dict" in obj:
+        # PeriodicWhisper checkpoint
+        net = PeriodicWhisper(**obj["config"])
+        state = obj["state_dict"]
+
+    else:
+        # Existing CNN checkpoints
+        net = cls()
+        state = obj.get("model_state_dict",
+                        obj.get("state_dict", obj))
+
+    net.load_state_dict(state)
+    return net.eval()
+
+def run_irregular_model(model_name, y, t, dy):
+    net = load_model(model_name)
+
+    y = np.asarray(y, dtype=np.float32)
+    t = np.asarray(t, dtype=np.float64)
+    dy = np.asarray(dy, dtype=np.float32)
+
+    # Relative observation times
+    t = t - t[0]
+
+    # Normalize observations and uncertainties together
+    scale = max(y.std(), 1e-8)
+    y = (y - y.mean()) / scale
+    dy = dy / scale
+
+    x = torch.tensor(y).float().unsqueeze(0)
+    t = torch.tensor(t).float().unsqueeze(0)
+    dy = torch.tensor(dy).float().unsqueeze(0)
+
+    # False indicates a valid observation
+    mask = torch.zeros_like(x, dtype=torch.bool)
+
+    with torch.inference_mode():
+        out = net(x, t, dy, mask)
+        p = torch.sigmoid(out).item()
+
+    return [1 - p, p]
+	
+# @st.cache_resource
+# def load_model(path):
+#     key = path
     
-    return net.eval() # Gets the model ready to be applied to a new input tensor
+#     if key not in model_registry:
+#         raise ValueError(f"{key} is not in `model_registry`")
+
+#     cls, _ = model_registry[key]# Grabs model class (cls) from the registry
+#     obj = torch.load(path, map_location="cpu", weights_only=False) # Loads the .pt model file (model state dictionary)
+#     state = obj["model_state_dict"] if "model_state_dict" in obj else obj # Double checks that the object is a model state dictionary
+#     net = cls() # Calls the class
+#     net.load_state_dict(state) # Stitches the loaded state dictionary (obj['model_state_dict']) to the class
+    
+#     return net.eval() # Gets the model ready to be applied to a new input tensor
 
 ###
 
@@ -408,7 +460,10 @@ plt.close(fig)
 
 # Prediction: classify exactly the lightcurve on screen, and remember the result
 if predict_clicked:
-    st.session_state["result"] = (params, model_name, run_model(model_name, y))
+	if 'Transformer' in model_name:
+		st.session_state['result'] = (params, model_name, run_irregular_model(model_name, y))
+	else:
+    	st.session_state["result"] = (params, model_name, run_model(model_name, y))
 
 with st.sidebar:
     st.header("Prediction")
