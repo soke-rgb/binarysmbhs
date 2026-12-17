@@ -269,9 +269,7 @@ For circular orbits, this changes the phase of the periodic signal. For eccentri
     
     if model_filelist:
         model_key = st.selectbox("Model", list(model_name_dict.keys()), 
-                                  help="""Deep learning model used for prediction.
-                                  'ts_cnn' = time-series-based (1D) Convolutional Neural Network;
-                                  'spec_cnn' = spectrogram-based (2D) Convolutional Neural Network""")
+                                  help="""Deep learning model used for prediction.""")
 
         model_name = model_name_dict[model_key]
 
@@ -299,7 +297,7 @@ def spectrogram_figure(y, prim_pos, sec_pos, period=None):
 	SFT = get_sft(len(y), freqs=freqs)
 	Sx_db = spec_data(y, freqs=freqs)
 	
-	fig, _, ax_spec, axs_orbit = generate_basefig(ax1left=0.2)
+	fig, _, ax_spec, axs_orbit = generate_basefig(ax1left=0.1)
 	im = ax_spec.imshow(Sx_db[1:, :], cmap='plasma', origin='lower', extent=SFT.extent(len(y)), aspect='auto')
 	ax_spec.set_ylim(0, freqs / 2.)
 	ax_spec.set_xlabel('Time (days)', fontsize=15)
