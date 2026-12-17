@@ -91,7 +91,7 @@ def preprocess_1d(y):
     return y.astype(np.float32)
 
 def preprocess_2d(y):
-    spec = spec_data(y)
+    spec = spec_data(y, freqs=1. / 4)
     spec = (spec - mean_2d) / max(std_2d, 1e-30)  # placeholder, replace me
     return spec.astype(np.float32)
 
