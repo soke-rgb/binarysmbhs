@@ -2,11 +2,11 @@
 
 ## Files:
 
-**streamlit_app.py** : this is the file that codes the web app through Streamlit. Controls site appearance and runs the predictions
+* **streamlit_app.py** : this is the file that codes the web app through Streamlit. Controls site appearance and runs the predictions
 
 **requirements.txt** : required packages to run the app
 
-**sims_for_transformer.py** : contains the function to generate lightcurve data from periodic and stochastic parameters
+**sims_for_transformer.py** : contains the function to generate lightcurve + orbital data from binary + noise parameters
 
 **models.py** : defines classes for each neural network architecture
 
