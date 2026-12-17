@@ -132,10 +132,10 @@ def load_model(path):
 ###
 
 def run_model(model_name, y):
-    kind = model_registry[model_name]
-    if kind == '1d':
+    _, kind = model_registry[model_name]
+    if '1D' in kind.upper():
         x = torch.from_numpy(preprocess_1d(y)).reshape(1, 1, -1)
-    elif kind == '2d':
+    elif '2D' in kind.upper():
         spec = preprocess_2d(y)
         if spec.shape != (229, 86):
             st.error(f'The spectrogram CNN was trained on 229 x 86 spectrograms (4-day cadence), '
