@@ -460,6 +460,7 @@ plt.close(fig)
 
 # Prediction: classify exactly the lightcurve on screen, and remember the result
 if predict_clicked:
+	print(model_name)
 	if 'Transformer' in model_name:
 		st.session_state['result'] = (params, model_name, run_irregular_model(model_name, y))
 	else:
