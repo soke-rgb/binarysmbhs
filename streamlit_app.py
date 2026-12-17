@@ -417,7 +417,7 @@ plt.close(fig)
 if predict_clicked:
 	print(model_name)
 	if 'transformer' in model_name:
-		st.session_state['result'] = (params, model_name, run_irregular_model(model_name, y, t, np.ones_like(y) * 0.001)
+		st.session_state['result'] = (params, model_name, run_irregular_model(model_name, y, t, np.ones_like(y) * 0.001))
 	else:
 		st.session_state["result"] = (params, model_name, run_model(model_name, y))
 
