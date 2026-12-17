@@ -247,7 +247,7 @@ def spectrogram_figure(y, prim_pos, sec_pos, period=None):
 	SFT = get_sft(len(y), freqs=freqs)
 	Sx_db = spec_data(y, freqs=freqs)
 	
-	fig, _, ax_spec, axs_orbit = generate_basefig()
+	fig, _, ax_spec, axs_orbit = generate_basefig(ax1left=0.2)
 	im = ax_spec.imshow(Sx_db[1:, :], cmap='plasma', origin='lower', extent=SFT.extent(len(y)), aspect='auto')
 	ax_spec.set_ylim(0, freqs / 2.)
 	ax_spec.set_xlabel('Time (days)', fontsize=15)
@@ -259,9 +259,11 @@ def spectrogram_figure(y, prim_pos, sec_pos, period=None):
 	
 	primx, primy, primz = prim_pos[:, :int(P)]
 	secx, secy, secz = sec_pos[:, :int(P)]
+	
 	axs_orbit[0].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
 	axs_orbit[0].plot(primy, primx, lw=1, color=(0.8, 0, 0))
 	axs_orbit[0].plot(secy, secx, lw=1, c=(0, .4, 1))
+	axs_orbit[1].scatter(0, 0, marker='x', lw=2, color=(0, 0, 0, 0.25))
 	axs_orbit[1].plot(primy, primz, lw=0.5, c=(0.8, 0, 0), label='Primary')
 	axs_orbit[1].plot(secy, secz, lw=0.5, c=(0, .4, 1), label='Secondary')
 
@@ -288,7 +290,7 @@ def spectrogram_figure(y, prim_pos, sec_pos, period=None):
 	return fig
 
 def lightcurve_figure(y, prim_pos, sec_pos):
-	fig, _, ax_lc, axs_orbit = generate_basefig(ax1left=0.1, ax1right=0.8)
+	fig, _, ax_lc, axs_orbit = generate_basefig(ax1left=0.1, ax1right=0.9)
 
 	ax_lc.scatter(t, y, s=3, color='black', label='Observed Light Curve')
 	ax_lc.plot(t_latent, per, lw=0.75, color=(0, .4, 1, .75), label='Periodic Signal')
