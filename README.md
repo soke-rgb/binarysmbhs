@@ -1,6 +1,6 @@
 To access the web app go to https://binarysmbhs.streamlit.app/
 
-Files:
+\bold{Files:}
 
 streamlit_app.py : this is the file that codes the web app through Streamlit. Controls site appearance and runs the predictions
 
