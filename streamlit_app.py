@@ -252,7 +252,7 @@ def spectrogram_figure(y, prim_pos, sec_pos, period=None):
 	ax_spec.set_ylim(0, freqs / 2.)
 	ax_spec.set_xlabel('Time (days)', fontsize=15)
 	ax_spec.set_ylabel('Frequency (cycles / day)', fontsize=15)
-	ax_spec.set_title('Spectrogram (input to the 2D CNN)', fontsize=22)
+	ax_spec.set_title('Spectrogram (input to 2D CNN)', fontsize=22)
 	fig.colorbar(im, ax=ax_spec, label='log(Power Spectral Density)')
 	if period:
 		ax_spec.axhline(1. / period, color='red', lw=1.5, label='Injected Frequency')
@@ -291,7 +291,7 @@ def lightcurve_figure(y, prim_pos, sec_pos):
 	ax_lc.set_xlabel("Time [days]", fontsize=15)
 	ax_lc.set_ylabel("Brightness [magnitudes]", fontsize=15)
 	ax_lc.invert_yaxis()
-	ax_lc.set_title("Simulated lightcurve", fontsize=22)
+	ax_lc.set_title("Lightcurve (input to 1D CNN)", fontsize=22)
 	ax_lc.legend()
     
 	# Orbit plots
