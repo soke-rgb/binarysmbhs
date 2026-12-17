@@ -104,7 +104,7 @@ model_name_dict = {
     'Time-Series-based (1D) CNN': 'models/ts_cnn.pt',
     'Spectrogram-based (2D) CNN': 'models/spec_cnn.pt',
     'Time-Series-based Transformer': 'models/ts_transformer.pt',
-    'Spectrogram-based Transformer': 'models/spec_transformer.pt',
+    #'Spectrogram-based Transformer': 'models/spec_transformer.pt',
 }
 
 model_registry = { # Stitches each .pt file to its corresponding model
@@ -112,7 +112,7 @@ model_registry = { # Stitches each .pt file to its corresponding model
     'models/spec_cnn.pt': (cnn2d, "Spectrogram-based (2D) CNN"),
 	'models/ts_transformer.pt': (PeriodicWhisper, "Time-Series-based (1D) Transformer"),
     # 'models/ts_transformer.pt': (IrregularStem, "Time-Series-based (1D) Transformer"),
-    'models/spec_transformer.pt': (None, 'Spectrogram-based (2D) Transformer'),
+    #'models/spec_transformer.pt': (None, 'Spectrogram-based (2D) Transformer'),
 }
 
 @st.cache_resource
